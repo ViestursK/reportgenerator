@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Weekly Trustpilot Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+      /* PDF Page Setup */
+      @page {
+        size: A4;
+        margin: 12mm 10mm;
+      }
+
+      :root {
+        --bg: #0f1724;
+        --panel: #1a2332;
+        --panel-light: #212b3d;
+        --muted: #9aa4b2;
+        --text: #e6eef6;
+        --accent: #00b67a;
+        --danger: #ff5b57;
+        --warning: #f59e0b;
+        --info: #3b82f6;
+        --glass: rgba(233, 232, 232, 0.24);
+        --glass-border: rgba(255, 255, 255, 0.26);
+        --card-radius: 6px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: #0f1724;
+        color: var(--text);
+        padding: 8px;
+        line-height: 1.35;
+        font-size: 10px;
+      }
+
+      /* Print-specific styles */
+      @media print {
+        body {
+          padding: 0;
+          background: white;
+          color: #1a202c;
+        }
+
+        :root {
+          --text: #1a202c;
+          --muted: #4a5568;
+          --panel: #ffffff;
+          --panel-light: #f7fafc;
+          --glass: rgba(0, 0, 0, 0.04);
+          --glass-border: rgba(0, 0, 0, 0.18);
+        }
+
+        .wrap {
+          max-width: 100% !important;
+        }
+
+        .header,
+        .panel,
+        .highlights {
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        .chart-card,
+        .kpi {
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        .charts {
+          page-break-inside: auto;
+        }
+
+        .chart-card.compact {
+          padding: 8px;
+          gap: 4px;
+        }
+
+        .chart-card.compact table {
+          margin-top: 2px;
+        }
+
+        .chart-card.compact th,
+        .chart-card.compact td {
+          padding: 4px 6px;
+          font-size: 8px;
+        }
+      }
+
+      .icon {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .icon-sm {
+        width: 12px;
+        height: 12px;
+      }
+      .icon-lg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .wrap {
+        max-width: 190mm; /* A4 width - margins */
+        margin: 0 auto;
+        padding: 5px;
+      }
+
+      .header,
+      .panel {
+        background: linear-gradient(
+          135deg,
+          var(--panel) 0%,
+          var(--panel-light) 100%
+        );
+        padding: 10px 10px;
+        border-radius: var(--card-radius);
+        margin-bottom: 12px;
+        border: 1px solid var(--glass-border);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* Header top row: brand info + stats */
+      .header-row {
+        display: flex;
+        justify-content: space-evenly;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      /* Brand section */
+      .brand {
+        display: flex;
+        justify-content: space-evenly;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo {
+        height: 100px; /* example height */
+        width: 100px; /* example width */
+        display: flex;
+        align-items: center; /* vertically center */
+        justify-content: center; /* horizontally center */
+        overflow: hidden;
+      }
+      .logo img {
+        height: 80px; /* match parent's height */
+        width: auto; /* scale width proportionally */
+        object-fit: contain; /* keep aspect ratio inside parent */
+        display: block;
+      }
+
+      /* Brand text */
+      .brand-info h1 {
+        font-size: clamp(
+          16px,
+          4vw,
+          24px
+        ); /* min 16px, max 24px, scale with viewport width */
+        font-weight: 700;
+        letter-spacing: -0.2px;
+        margin-bottom: 6px;
+        color: var(--text);
+        line-height: 1.2;
+      }
+
+      .brand-info .meta {
+        justify-content: start;
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .meta span {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .brand-info .meta strong {
+        color: var(--text);
+      }
+
+      .header-stats {
+        display: flex;
+        width: 100%;
+        gap: 8px;
+      }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+      }
+
+      .kpi {
+        background: var(--glass);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 8px 10px;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .stat-pill {
+        background: var(--glass);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        padding: 8px 10px;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+      }
+
+      .kpi:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.1);
+        transform: translateY(-1px);
+      }
+
+      .stat-pill.highlight {
+        background: linear-gradient(
+          135deg,
+          rgba(0, 182, 122, 0.15),
+          rgba(0, 182, 122, 0.05)
+        );
+        border-color: rgba(0, 182, 122, 0.3);
+      }
+
+      .label {
+        font-size: 8px;
+        color: var(--muted);
+        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+      }
+
+      .kpi .label {
+        margin-bottom: 4px;
+        font-weight: 700;
+        font-size: 8px;
+      }
+
+      .value,
+      .stat-pill .value {
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .kpi .value {
+        font-size: 20px;
+        margin-bottom: 4px;
+      }
+
+      .stat-pill .sub {
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .delta {
+        font-size: 10px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+
+      .positive {
+        color: var(--accent);
+      }
+      .negative {
+        color: var(--danger);
+      }
+      .neutral {
+        color: var(--muted);
+      }
+
+      /* Combined sentiment layout */
+      .sentiment-combo {
+        padding: 6px 8px;
+      }
+
+      .sentiment-layout {
+        display: flex;
+        flex-direction: column;
+        /* align-items: center; */
+        gap: 12px;
+      }
+
+      .sentiment-pie {
+        width: 100%;
+        height: auto;
+      }
+
+      .panel-title {
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--glass-border);
+      }
+      .panel-title .icon {
+        color: var(--accent);
+      }
+
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .chart-col {
+        gap: 12px; /* space between chart and table/sentiment */
+      }
+
+      .chart-card {
+        height: 100%;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .mentions-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .chart-card,
+      .mention-box {
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        page-break-inside: avoid;
+      }
+
+      .mention-box {
+        padding: 10px;
+      }
+
+      .chart-title,
+      .mention-box-title {
+        font-size: 10px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .chart-title {
+        color: var(--text);
+        margin-bottom: 8px;
+      }
+      .mention-box-title {
+        margin-bottom: 6px;
+      }
+      .chart-title .icon,
+      .mention-box-title .icon {
+        width: 12px;
+        height: 12px;
+      }
+      .chart-title .icon {
+        color: var(--accent);
+      }
+      .mention-box-title.positive {
+        color: var(--accent);
+      }
+      .mention-box-title.negative {
+        color: var(--danger);
+      }
+
+      .mention-box-title.neutral {
+        color: #f59f0b;
+      }
+
+      .chart-canvas {
+        height: 100px;
+        width: auto;
+      }
+
+      .sentiment-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .sentiment-item {
+        gap: 12px;
+        width: 100%;
+      }
+
+      .track {
+        height: 6px;
+      }
+
+      .sentiment-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .sentiment-row strong {
+        color: var(--text);
+      }
+
+      .bar {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.4s ease;
+      }
+      .bar.pos {
+        background: linear-gradient(90deg, #059669, #00b67a);
+      }
+      .bar.neu {
+        background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      }
+      .bar.neg {
+        background: linear-gradient(90deg, #ff5b57, #ff7b72);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9px;
+        margin-top: 6px;
+      }
+
+      th,
+      td {
+        padding: 6px 8px;
+        text-align: left;
+      }
+
+      thead th {
+        color: var(--muted);
+        font-weight: 700;
+        font-size: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-bottom: 1px solid var(--glass-border);
+      }
+
+      tbody tr {
+        border-top: 1px solid rgba(255, 255, 255, 0.03);
+      }
+      tbody tr:hover {
+        background: rgba(255, 255, 255, 0.02);
+      }
+      td {
+        color: var(--text);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
+      }
+      .badge-organic {
+        background: rgba(59, 130, 246, 0.15);
+        color: #93c5fd;
+      }
+      .badge-verified {
+        background: rgba(5, 150, 105, 0.15);
+        color: #6ee7b7;
+      }
+      .badge-invited {
+        background: rgba(245, 158, 11, 0.15);
+        color: #fcd34d;
+      }
+
+      .summary-box {
+        font-size: 10px;
+        line-height: 1.5;
+        color: var(--muted);
+        page-break-inside: avoid;
+      }
+
+      .summary-meta {
+        font-size: 8px;
+        color: #64748b;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .summary-meta .icon {
+        width: 10px;
+        height: 10px;
+      }
+
+      .highlights {
+        background: linear-gradient(
+          135deg,
+          rgba(0, 182, 122, 0.12),
+          rgba(0, 182, 122, 0.03)
+        );
+        border: 1px solid rgba(0, 182, 122, 0.2);
+        padding: 10px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        page-break-inside: avoid;
+      }
+
+      .highlights-title {
+        font-size: 10px;
+        font-weight: 700;
+        margin-bottom: 6px;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .highlights-title .icon {
+        width: 14px;
+        height: 14px;
+      }
+
+      .highlights-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 6px;
+        font-size: 9px;
+        line-height: 1.4;
+      }
+
+      .highlights-grid div {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .highlights-grid .icon {
+        flex-shrink: 0;
+        color: var(--accent);
+      }
+      .highlights-grid div span {
+        flex: 1;
+      }
+
+      /* Mention Box container */
+      .mention-box {
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        background: rgba(255, 255, 255, 0.02);
+        page-break-inside: avoid;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 9px;
+      }
+
+      /* Box title */
+      .mention-box-title {
+        font-weight: 700;
+        font-size: 9px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+
+      /* Individual tags */
+      .mention-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+      }
+
+      .mention-tag {
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 8px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+
+      /* Sentiment colors */
+      .mention-box.positive,
+      .mention-tag.positive {
+        background: rgba(0, 182, 122, 0.08);
+        border-color: rgba(0, 182, 122, 0.3);
+        color: var(--accent);
+      }
+
+      .mention-box.negative,
+      .mention-tag.negative {
+        background: rgba(255, 91, 87, 0.08);
+        border-color: rgba(255, 91, 87, 0.3);
+        color: var(--danger);
+      }
+
+      .mention-box.neutral {
+        background: #f59f0b17;
+        border-color: #f59f0b48;
+        /* color: #f59e0b; */
+      }
+
+      .mention-tag.neutral {
+        background-color: #fca6131f;
+        color: #ffa200;
+      }
+
+      .no-data {
+        color: var(--muted);
+        font-size: 9px;
+        font-style: italic;
+      }
+
+      .loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 400px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .spinner {
+        border: 3px solid rgba(255, 255, 255, 0.1);
+        border-top: 3px solid var(--accent);
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin-right: 10px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 1200px) {
+        .header-row {
+          flex-direction: column;
+        }
+
+        .kpis {
+          grid-template-columns: repeat(5, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <div>Loading report data...</div>
+      </div>
+
+      <main id="report" hidden>
+        <div id="header"></div>
+        <!-- <div id="highlights"></div> -->
+
+        <div class="panel">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+            Week-over-Week Performance
+          </div>
+
+          <div id="kpis" class="kpis"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+            AI-Generated Insights
+          </div>
+          <div id="aiSummary" class="summary-box"></div>
+        </div>
+
+        <div class="panel">
+          <div class="charts">
+            <div class="chart-col">
+              <div class="chart-card sentiment-combo">
+                <div class="chart-title">Sentiment Breakdown</div>
+
+                <div class="sentiment-layout">
+                  <div class="sentiment-pie">
+                    <canvas id="sentimentChart"></canvas>
+                  </div>
+
+                  <div id="sentimentBars" class="sentiment-bars compact"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-col">
+              <div class="chart-card compact">
+                <div class="chart-title">Review Sources</div>
+                <div class="chart-canvas">
+                  <canvas id="sourcesChart"></canvas>
+                </div>
+                <table id="sourcesTable"></table>
+              </div>
+            </div>
+            <div class="chart-col">
+              <div class="chart-card compact">
+                <div class="chart-title">Language Distribution</div>
+                <div class="chart-canvas">
+                  <canvas id="languageChart"></canvas>
+                </div>
+                <table id="languageTable"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path
+                d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+              />
+            </svg>
+            Top Mentions & Keywords
+          </div>
+          <div id="mentions" class="mentions-grid"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const EMBEDDED_DATA = {"company":{"brand_name":"Happy Mammoth ","business_id":"618c9e2ccb8980074d37577f","website":"https://happymammoth.com","logo_url":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCABOAJYDASIAAhEBAxEB/8QAGwABAAMBAQEBAAAAAAAAAAAAAAMEBQIGAQf/xAA6EAACAQMDAgQDBQUIAwAAAAABAgMEBREAEiEGMRMiQVEUMmEVI0JxgVJigpKhFiVDcpGisbNTwcL/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A/ZtNNNA0000DTTWfdrn9nxxxQRfEVlQ2yngBxvPqSfRQOSfT6kgEJbhc6S2RK9TJgyHbHGqlnkb2VRyx/LVENfblyojtMB7b1E05H5Z2J/u1EYYen6Se9XJnra4qFkmVOQCQAiAnCJkj1+rHudV6i5XG5W6K4W8OkUVSqVVMBufCSjeUZfm4BGOxGexGNBbmsVAke+5XCtnDMF3VFYyKWJwBtQqvJIHb11xD0507O8qwQKzwP4chjncFGwDgkNwcEH9dW+oLSt8s8tufbtleMtuJHCyKx5HY+Xg++NZdP0tW0dqr6KmuY8SvmWSapePzklQJGwOMtj6Yz9NBdjswMSz2q9VsSOoKHx/iI2Hpw+7j8iNGuVyteftWlWenHerolJ2j3eLlgPqpb9NZVXbr7b+nKK3USBjT1HiSNTMIg0SShljUE+XKkA84AVhzxm3buopYbdQz3oqKm61W2kp4EJIRj5e/JAXDMxx37dhoPQU9RDVQJPTypNFIMo6MGVh7gjUmsOpoZrZNJc7Km9GYtVUKEbZvdk9Fk/o3Y84I1aOsp7hSRVdLIJIZV3Kw4/1HofQg9joJ9NNNA0000DTTTQNNNNA0000HMkiRRtJIwVEBLMTgADudY9iiasaS+1KkS1igQKw5ig7ov0LfM31IH4RrrqTM9FBblz/eFQlO2D/h8tJ/sVh+uuOop7S1ItvuVwFAZcNFIXMYDA8ebgd/wk8jQU6VLr/aiemubPJR1EUu0EboJVJG1AuPIyrnduPmzkZHC7ttooLbb4aGmZjDTr4cYY5KqOy/oMD8hrKsaJZLGs9yrwxlfLTtUvJD5mITYWJ2qQRgZ9sk99S3CCa01j3iijaSJ8fHUyDJcAY8RR+2o7j8SjHcDQfHu01BPeEqcy/CotTAvALRsuNv86MM/Uaz6Wo6gNrqLxNWLmFnYUjRqI5ETIYDjcpODtJY8YJHOBcuhpZ6m23FSk9HVqaOYjlXimA2nPtvCj+M6rxQV9dNVWeeq8a2Um1ZZgCZpwRnwWPbgY3MOWDAcHJ0GlQV0tfd6rw3Io6eKNApUeaRhvP14Up/qdQ37pymvK7lcwVflAnV2DKo3A9iM8O2B2yQSDjGo6KoNk6fSqrIXNZWSGU06jzvNISRGB7gYX2AXJ4GrFFTraoKi7XeoiFVKoaomLYjiUdo1z2UZ/Ukn1xoMiw3eKGagtdro6eO3NviihSUtOiLuzK4HCgsMcnJLZPORrTA+xr+oXiiujnK+kdRjOfycA5/eX3bXF4WCnhab7QorTRVIzUTtGqySkjsC3GcZ5IJ1GKdLh0YYKGskrHgiHw1S6FWaSPDRtyOeVXkd+dB6LTVegq0r7fT1kYwlREsig+zAH/3qxoGmmmgaaaaBpppoGmmmgx7gN/U1oQ9lSol/UKq/wDDnX28WZa2RKxrpVUnw/3gCspiBAPmZWBHYn2/pr5dAY7/AGafsrPNAT9Wj3D/AK9dX2lpZqcVNymY0FKDLLTAeWYjldw7sB6L2JIznjQd2+6Wq7QvS01RFUhYwHTbgMh4ztI5U+44OsygrmpYJUsdvnr7bC5w5qABxwUgBHnAwe5AzwDxgQy0UnUcT26+wrSVxi8ellp8qUjbAZCc+bacK47MCvHPG4aqO0WZJri0MQhVUf4eNtgJIUBVGTjJAA0FOlqbPa6Rqr4wQUlY3jRU8/l2seWCIRuBJ5K44OeOdeXsle95uaW+pSeGiUVE8cR3RyVxLkiQ4YEHuAp9Q2ceXWrPUfYvT0/UNSqw3CaYMz1KecoZcLFzyo2YGB25J5zru11llrbK1uNzh8amknCmCoUSqEctvUg/s7T7c8+2gpS302yoEUNLJcpYtopTUcyUrOwDwvIMgtjG3BLHseBnW6z0dd1EsFwiljqKfL0kMrAwygf4qAcMwzg55X2GcnxFoiuFXNQ1wennrqqMzxVkDRoxcriVfkwDg5KkZBG4FvMB7OrsVZc7NQW6urVZoij1NSmRLuXt4bDG0nsW74zxzwE1fcbbcJmtCXVYKlm8MlFVjnHKAsCu7Hp3+mrlrtq2qjWmSqqahVwA1RJvYAAAD09tYU0lPt+zzb6f+zscoo3O0hhLn5wc8KHwu7vuJOeNeipIXoqFYp6qSo8IH76XG4rnjcR3IHr64zoKHSmR07TR+kRkiH5K7KP6DWxrI6VRl6aoXbgzR+Mf4yX/APrWvoGmmmgaaaaBpppoGmmmgzOoKaWotTyUyb6mldaiFfVmQ7tv6gFf11T6jqYq7omsqqeH4qGel3qF7lTg7gCRyAcgd8jW9rEpGFiuht8vloayQvRv6RyHlovpk5ZfzYegyFFqemTrF4/CqYt1qIkqnkK7FVlGUbPfHzEAfKuTqG2M9atRFFTzTPNEHjp7nXu8c9M+QHxtODxyuOMjnnVrqy1wmmrrxPNUyRxW2aH4dGO0bseYAdjgc8Hj8uYopETrC2pLX1FZMLYzBFTCr8uZOFHD47Z4IGBzoKtwsP2XWwXaGGjo9kHhGVd8hpHY4d0Xb94SCFGcbceoJGqUdJ05BVMkFd4dDLDHDNEKGQSvGgx4e8L8jHzMMZJJ5weL1DdfFrKCseulkN9MkbUayPmFRkKVH4SmCHIxyxP4RrVgtMtHVy1MzVTU8ALxBLjUSu+OcMjHafy50HM9trmrqmrpLVbFeoXZ8SKuSKZl9DkRnacAdj6D2GqtK0EPUCQePcmgWTwRUPcHeNqgLuMZU9xt9fcEYzqKx3YvV2+tFcaoXsyb4VdmWBk5G0HsqjyN2ySp751RppoD0+JFr6l4Evqg0zJ94n3/ABF8u7O4hz69xnQPChay3WVbfU+IL0panz91KROAFXzY2nOW7AMTkcY16fqSVza/gITie4OKWPHcbs72/hQM36aktNsjsdFUI1XJJE00k+Zn8sSsxbaCewH1+p1XtQa7XA3yVSsAQxUCMMHwzgtKR6F8DH7oH7RGg2Io0hiSKNQqIoVVHoB2Gu9NNA0000DTTTQNNNNA0000DUFbRU9wpJKWqjEkUgwy5x9QQRyCDggjkEZ1PpoMD4ya0I1FfM1NAw2JXsuV2njbMPwn03fKfXaeNWJ7bU1d7pLlBcFSmhp5FWJIwdzPjB3eq8A491XWsQCCCMg+mshun46Ys9pq5baxOTHFhoSfrGeB/DtOgzI7dd6Wh6bicRK1NOPjGjjZ3BKsMjnGGJwxOcbs+mvSVpcUM5jkeNxE210TeynBwQvqfp66zJJ+oKJGeaK3VaL+JZJID/Lh/wDnVKLqqtmm8KO2Qb8481WQP+vQfbdbLstD02Zkp4ZaQH4rw1IKqYyNgyfU7c9+RnVihpo+nrIyXu4Qzxx1DSJK8YU5Lll/zPnnjkk8DUxi6hqs76mhoEP/AIUad/0LbQP5TqaksVJTVAq5TLWVY7VFS+91/wAvon8IGgp/D1XUUgeugeltakFaSQYkqT6GQfhT9zufxY+XW7r7poGmmmgaaaaBpppoP//Z","total_reviews":11892,"trust_score":4.2,"stars":4,"is_claimed":true,"categories":["Vitamin and Supplements Store"],"ai_summary":{"summary":"Reviewers had a great experience with this company. Customers are particularly satisfied with the product quality, which they find effective in addressing their needs. Many consumers have reported positive changes in their fitness and overall well-being. People appreciate the products for their ability to reduce bloating and cravings, leading to weight loss.\n\nConsumers have also reported improvements in mood swings, hot flashes, and sleep quality. The products are easy to incorporate into daily routines, with the vanilla flavor of the collagen protein being a particular favorite. However, some reviewers find the price to be a concern, while opinions on the ordering process are mixed.","updated_at":"2025-12-28T00:06:08Z","language":"en","model_version":"1.0.0"},"top_mentions":["Product","Order","Delivery service","Recommendation","Quality","Refund","Customer communications","Customer service","Covid","Fitness","Value for money","Solution","Warranty","Mistake","Price","Ethics","Complaint"],"past_week_reviews":67},"reviews":[{"id":"69566b929a505c0379b65809","filtered":false,"isPending":false,"text":"This product literally changed my life. At 70 years old I am more patient and tolerant of others. It's the missing link to my joy and peace.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2026-01-01T14:41:54.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"This product literally changed my life","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-09-01T00:00:00.000Z","publishedDate":"2026-01-01T14:41:54.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6540f9dd0165690011b48927","displayName":"JUNE BEECHAM","imageUrl":"","numberOfReviews":2,"countryCode":"US","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695657226a43776f8b27232c","filtered":false,"isPending":false,"text":"I initially tried the prebiotic collagen powder and hormone harmony capsules back in 2019. I wasn’t in a good place at the time and never ended up finishing the tablets. I continued to purchase the prebiotic collagen powder on and off as I enjoyed the flavour and how it helped my gut. But I decided to give hormone harmony a proper try and let me tell you it is the best decision I have made for my health in a long time! I had no cramps for the first time in years which got worse now I’m in my mid 30s. All my monthly hormonal breakouts cleared up which annnoyed me to no end. No diet, skincare, other supplements were able to fix this. And the best part is I feel amazing. I feel so balanced inside and I’m just on the end of my first bottle. I’m so glad I did this for my health. I’ve ordered my second lot already. Try it if you are thinking about it and stick to it. This is a genuinely good product and you will thank yourself later when you feel amazing. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2026-01-01T13:14:42.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"A second chance","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2026-01-01T00:00:00.000Z","publishedDate":"2026-01-01T13:14:42.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6956570600ecba2519a03906","displayName":"Priya Krishna","imageUrl":"https://user-images.trustpilot.com/6956570600ecba2519a03906/73x73.png","numberOfReviews":1,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69563aa755153ceab0724ace","filtered":false,"isPending":false,"text":"Since I started using Hormone Harmony I feel more energized. When I skip it a day or two I immediatly notice a difference in energy. There’s no change in my weight yet. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2026-01-01T11:13:11.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Hormone Harmony","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2026-01-01T00:00:00.000Z","publishedDate":"2026-01-01T11:13:11.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"69563a8f00ecbaff8fa025bf","displayName":"Customer","imageUrl":"","numberOfReviews":1,"countryCode":"NL","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6956287415d6aa3d633f0f0d","filtered":false,"isPending":false,"text":"I have been using hormone harmony for a month now. There were days when I missed the capsules. It has really helped in relieving my bloating. I don't feel tired. I sleep well. On days when I missed it I suffered from all above symptoms. With regards to weight loss I haven't lost much bit I will try the Happy Mammoth weight loss product. It could be due to the fact that I haven't changed my diet yet. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2026-01-01T09:55:32.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Hormone Harmony experience ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2026-01-01T00:00:00.000Z","publishedDate":"2026-01-01T09:55:32.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5eef939e893722a0c6dc04dc","displayName":"Nosheen Umar","imageUrl":"","numberOfReviews":5,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6955bafb50b4d1f54328f547","filtered":false,"isPending":false,"text":"Easy to order, clear communication, great product.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2026-01-01T02:08:27.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Easy to order","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-09T00:00:00.000Z","publishedDate":"2026-01-01T02:08:27.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6955baf400ecba1b209ff837","displayName":"Bec Chester","imageUrl":"https://user-images.trustpilot.com/6955baf400ecba1b209ff837/73x73.png","numberOfReviews":1,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6955b5e4ead2fe402e9292a1","filtered":false,"isPending":false,"text":"Customer Service is great . Always friendly  helpful and supportive. I can’t say anything negative about the products as they have helped me. The ultimate weight control is amazing and my tummy was becoming flatter. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2026-01-01T01:46:44.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"💯 amazing ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2026-01-01T00:00:00.000Z","publishedDate":"2026-01-01T01:46:44.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5b308bf64de5666d34448264","displayName":"Natalie Faulkhead","imageUrl":"","numberOfReviews":2,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695594970c2c98831fd0b692","filtered":false,"isPending":false,"text":"I love this product.  Won’t go without it. I was very skeptical before. I don’t like taking things that aren’t helpful or are a waste of money. I notice even if I skip just a couple of days.  My symptoms of hot flashes come back right away… I like why am I getting so hot 🥵 … oh dang it I forgot to take my hormone harmony.  I never want to see my mood swings and brain fog come back.  It was a killer to my home life and work. Ugh 😑 I’ve been taking it for almost 2 years.  ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T23:24:39.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"I love this product","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-31T23:24:39.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"69559452d7ccaa2d9b84f680","displayName":"Amber Diosdado","imageUrl":"https://user-images.trustpilot.com/69559452d7ccaa2d9b84f680/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69555e7d1f41221ac429f52c","filtered":false,"isPending":false,"text":"Taste is great (Vanilla Bean) Going on 4th month.   A little disappointed in the way it doesn't dissolve in cold liquids, I have not tried with hot liquids. Pleased with how it is cleanses my gut. I have lost 3 pounds and kept it off. Nails look better.","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T19:33:49.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Taste is great (Vanilla Bean) Going on…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-31T19:33:49.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"692779bdef3d6c5f1bd88c68","displayName":"Mr. Nick","imageUrl":"","numberOfReviews":2,"countryCode":"US","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695553a87099285a73fb7593","filtered":false,"isPending":false,"text":"Within 3 weeks of using Gut repair almost back to normal after suffering from a severe upset stomach for months..Ready to now enjoy Christmas and New Year","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T18:47:36.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Within 3 weeks of using Gut repair…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-19T00:00:00.000Z","publishedDate":"2025-12-31T18:47:36.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"63c876cc90137b0011f0f89c","displayName":"E R","imageUrl":"","numberOfReviews":16,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695527ff6fd71150ed3cf5ce","filtered":false,"isPending":false,"text":"All excellent, can't fault delivery although not easy to get hold of anyone sensible if you have a question.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T15:41:19.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"All excellent","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-31T00:00:00.000Z","publishedDate":"2025-12-31T15:41:19.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"580153730000ff000a4db34f","displayName":"Emma ","imageUrl":"","numberOfReviews":19,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":2,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695509f982ef43599158ac58","filtered":false,"isPending":false,"text":"Ive struggled over a year with controlling my hormones. Hormone Harmony was the best decision I made. It is a bit expensive but well worth the results. Within a week my body was feeling good again and the symptoms I was experiencing were little to none.  ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T13:33:13.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Great Product","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-01T00:00:00.000Z","publishedDate":"2025-12-31T13:33:13.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5f45aee4f8773c8d46a71856","displayName":"customer","imageUrl":"","numberOfReviews":2,"countryCode":"US","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954f959e9984c0b5298914d","filtered":false,"isPending":false,"text":"I’m genuinely impressed with Hormone Harmony. After trying so many things to help with mood swings, low energy, and that general “off” feeling, this is the first supplement that actually made a noticeable difference. Within a couple of weeks, I felt more balanced, calmer, and far more like myself again.\nWhat I love most is how gentle it feels—no jitters, no weird side effects, just a steady improvement in my overall well‑being. My sleep has improved, my stress feels more manageable, and even my energy throughout the day is more consistent.\nIf you’re looking for something to help support your hormones naturally, Hormone Harmony is absolutely worth trying. It’s become a staple in my routine, and I’m so glad I gave it a chance.\n\n\n","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T12:22:18.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"I’m genuinely impressed with Hormone…","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-31T00:00:00.000Z","publishedDate":"2025-12-31T12:22:18.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5c6d3b1e93d5e130df46fe97","displayName":"customer","imageUrl":"","numberOfReviews":8,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":7,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954ebab2db116f3a92f297c","filtered":false,"isPending":false,"text":"Using the product for a few weeks now and I’m feeling back to my usual self, more energy and less fatigued. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T11:23:55.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Using the product for a few weeks now…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-31T11:23:55.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6954eba63d98f00ee31012d0","displayName":"F Jay","imageUrl":"https://user-images.trustpilot.com/6954eba63d98f00ee31012d0/73x73.png","numberOfReviews":1,"countryCode":"GB","hasImage":true,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954eb8ed7f69710dec75850","filtered":false,"isPending":false,"text":"Hormone harmony has improved My daily wellbeing by giving better sleep and reduced bloating. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T11:23:26.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Hormone harmony has improved My daily wellbeing","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-31T00:00:00.000Z","publishedDate":"2025-12-31T11:23:26.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6954eb783d98f00c2d1012a6","displayName":"Marika","imageUrl":"","numberOfReviews":1,"countryCode":"FI","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954e33d5f65c0de87214d1f","filtered":false,"isPending":false,"text":"After trying numerous other best selling HRT replacement remedies I came across Happy Mammoth and thank god I did ! After reading about Hormone Harmonu I bought my first bottle and after only a week I started to feel happier and not so anxious and slept better I felt more myself I couldn’t quite believe it finally found the right one and after subscribing I’ve felt best ever I cannot thank them enough and will continue taking them , so if you are feeling like menopause is ruining your life and you don’t want HRT from doctors Please Please try Hormone Harmony from Happy Mammoth it actually works ! ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T10:47:57.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Hormone Harmony Works !!","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-10-13T00:00:00.000Z","publishedDate":"2025-12-31T10:47:57.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"59fce5090000ff000addcd59","displayName":"Maria Gyoury","imageUrl":"","numberOfReviews":8,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954d25dcd0b7d2c21bf9f21","filtered":false,"isPending":false,"text":"I have bought 3 different products from this company. The hormone harmony, colostrum breakthrough and the complete gut repair. Very happy with the products but there is a recurring theme that sorely lets them down. \n\nThe colostrum breakthrough comes with a scoop that is the incorrect size so a 28 day tub lasted only a week. The complete gut repair instruction state to take 2 scoops a day which is only in fact a 14 day supply not 28 days. When I contacted them they told me that it was only one scoop that was recommended unless you do physical activity but this is not what is stated on the tub. \n\nFor a company whose products are definitely priced at a premium this misinformation is very disappointing and I am not happy at only getting a 2 week supply on 2 of the items. \n\nI would have been happy to continue purchasing had they resolved these issues properly but a 20% discount as an apology that cannot be used on the subscription is not acceptable. Be careful when buying and do research first as what is provided on the tubs is incorrect. ","rating":3,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T09:35:57.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Be careful with instructions. Misleading and false. ","likes":1,"source":"Organic","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-31T09:35:57.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"642c6fc54afec200129de035","displayName":"Sam","imageUrl":"","numberOfReviews":2,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Hi Sam,\n\nThank you so much for taking the time to share such detailed feedback. We really appreciate you acknowledging that the supplements themselves worked well for you, and we’re genuinely sorry for the frustration you experienced around serving sizes and how long they lasted.\n\nAll of our supplements clearly list the recommended daily serving and total number of servings on both the product label and our website, including in the FAQ section and the product images. The supplements you mentioned are formulated to provide 24 servings, and this is outlined at the time of purchase.\n\nFor Complete Gut Repair, the standard recommendation is one scoop per day. Taking two scoops is optional for those with higher needs or increased physical activity, but it isn’t required. Using more than the recommended serving will naturally shorten how long a jar lasts, which is why we always encourage following the suggested dosage unless advised otherwise by a healthcare professional.\n\nColostrum Breakthrough is measured by weight (grams), and the included scoop aligns with the stated serving size rather than scoop volume alone.\n\nRegarding discounts, we do offer different types from time to time, some apply to subscriptions and others to one-time purchases. If you’d like us to look into this further for you, you’re very welcome to contact us at reviews@happymammoth.co and we’ll be happy to help.\n\nWe truly value transparency and want customers to feel confident about what they’re taking.\n And of course, if a supplement doesn’t feel like the right fit for you, we always stand by our 60-day money-back guarantee.\n\nThank you again for sharing your experience and feedback.\n\nWarm regards,\nHappy Mammoth.","publishedDate":"2025-12-31T11:56:56.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954b4afafb896ae391a4d57","filtered":false,"isPending":false,"text":"I like the probiotic collagen, but the belly reset cause pain and I had to stop using it. I now have more than a 1 & 1/2 containers that I can not use which has been a waste of money for me. I am definitely continuing with the probiotic collagen. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T07:29:19.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I like the probiotic collagen","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-11T00:00:00.000Z","publishedDate":"2025-12-31T07:29:19.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6954b49bd7ccaa6fe28401e1","displayName":"Tony Inglis","imageUrl":"https://user-images.trustpilot.com/6954b49bd7ccaa6fe28401e1/73x73.png","numberOfReviews":1,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6954b23950646b878bf2829f","filtered":false,"isPending":false,"text":"I purchased the \"Prebiotic Collegan\" and used the whole container. Whereas I did utilize the bathroom a lot more than usual, and my joints felt less painful, I didnot recognize changes in the \"dad\" bod which they said this would fix. So I am going to give it another try and see what happens. The package did arrive packaged nicely and timely. I received without issue. I'd like to continue taking this, but I need to see some results. I know each person is different. I know it is doing some things. I shall see. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-31T07:18:49.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I purchased the \"Prebiotic Collegan\"…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-23T00:00:00.000Z","publishedDate":"2025-12-31T07:18:49.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"63ffd09ef791210012b55e47","displayName":"L.M.","imageUrl":"","numberOfReviews":4,"countryCode":"US","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695447098d20f0fa59ba1278","filtered":false,"isPending":false,"text":"I haven’t noticed a great lot of difference after being on the Hormone Harmony and the Collagen powder. Will give it another month to see if there’s any improvement if not will stop. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T23:41:29.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I haven’t noticed anything yet ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-31T00:00:00.000Z","publishedDate":"2025-12-30T23:41:29.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"695446f700ecba87b89ea822","displayName":"Amy ..","imageUrl":"","numberOfReviews":1,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695423d796bc74f741b9ac2c","filtered":false,"isPending":false,"text":"Shipping took quite awhile. Product tastes good but slightly too sweet in my opinion. Haven’t taken long enough yet but does seem to help with bloating. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T21:11:19.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Good product","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-23T00:00:00.000Z","publishedDate":"2025-12-30T21:11:19.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"66d770631035db80694aa991","displayName":"D Dickson","imageUrl":"https://user-images.trustpilot.com/66d770631035db80694aa991/73x73.png","numberOfReviews":4,"countryCode":"CA","hasImage":true,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69541cc3d01a54b8074768cd","filtered":false,"isPending":false,"text":"I purchased 2 tubs of the complete gut repair as I suffer with bad acid reflux and stomach, I thought this would be a big help. I didn’t see and difference or benefits from me using this product which is very disappointing. ","rating":1,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T20:41:07.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"I purchased 2 tubs of the complete gut…","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T20:41:07.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6704f6f20a4670ee37aac7b7","displayName":"Lakey Lad","imageUrl":"https://user-images.trustpilot.com/6704f6f20a4670ee37aac7b7/73x73.png","numberOfReviews":2,"countryCode":"GB","hasImage":true,"isVerified":false},"reply":{"message":"Hi Craig!\n\nThank you for taking the time to share your experience with us. We’re truly sorry to hear that the supplement didn’t bring you the relief you were hoping for.\n\nWhile many people see improvements, we also recognize that every body responds differently, and unfortunately this wasn’t the right fit for you. We appreciate you giving it a fair chance and sharing your honest feedback.\n\nWith the information provided we’ve located your account and already processed a refund for one tub under our 60-day money-back guarantee. This should be reflected in your account within the next 2–5 business days.\n\nThank you again for sharing your experience, your feedback is important to us. If you have any further questions or need assistance with anything else, please don’t hesitate to reach out.\n\nHappy Mammoth.","publishedDate":"2025-12-31T11:15:28.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953f3af127af1d0e729d0f3","filtered":false,"isPending":false,"text":"First I'll start by saying the product worked!  I had issues with pregnant belly for years, trying different products, going to my gynie and nothing until I tried Hormone Balance.  After a month I started to notice my stomach wasn't as big and bloated, I can see my wawa again...lol.  This company also makes it so easy to make changes to my order, including cancelling should I want to.  Most places make it super easy to order but cancelling is a mystery.  Not here, super easy to deal with and I finally found a product that helped my bloating belly.  Highly recommend. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T17:45:51.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"First I'll start by saying the product…","likes":1,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T17:45:51.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6953f38d3d98f0f2950f3080","displayName":"OC","imageUrl":"","numberOfReviews":1,"countryCode":"CA","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953f2a90eaff209a4d8f6c3","filtered":false,"isPending":false,"text":"Up until my 40th birthday,  I would fall asleep wonderfully, then everything changed!   Sleep like a sound baby, then SO many things changed all at once - my sleep was terrible, energy was low, and my sweet tooth was out of control! I decided to take the plunge and try this.  I have been pleasantly surprised with the results and how fast they are!  My sleep is back to normal, and I am LOVING the results.  4 out of 5 stars because I still struggle with the price every 28 days. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T17:41:29.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Support I did not know I needed","likes":1,"source":"BasicLink","dates":{"experiencedDate":"2025-07-31T00:00:00.000Z","publishedDate":"2025-12-30T17:41:29.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6953f2946148ea037b1eaaa0","displayName":"CR","imageUrl":"","numberOfReviews":1,"countryCode":"US","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953f21c4cde3aca94c82f5d","filtered":false,"isPending":false,"text":"I finally feel like myself again! The bloating is gone-- I feel a bit lighter and the brain cloud is starting to disappear. :)","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T17:39:08.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I finally feel like myself again","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T17:39:08.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6953f1ea3d98f04db50f2dd2","displayName":"Alyssa","imageUrl":"","numberOfReviews":1,"countryCode":"US","hasImage":false,"isVerified":false},"reply":null,"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953e2f727cddbe357fe829d","filtered":false,"isPending":false,"text":"I love what the collagen with pre/probiotics have done for my gut health. Totally got me back on track and stopped the cycle of frequent bathroom needs and cramping. I will be using this stuff for life. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T16:34:31.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Bonus: gut health restored ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-01T00:00:00.000Z","publishedDate":"2025-12-30T16:34:31.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6953e2ee6148ea60811e8f03","displayName":"Angela Rudd","imageUrl":"https://user-images.trustpilot.com/6953e2ee6148ea60811e8f03/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience and for your support. We’re really happy to hear your gut health has improved and that you’re feeling back on track without the cramping and frequent bathroom trips. It means a lot to know it’s made such a positive difference for you. If you ever need anything, we’re always here to help.\nHappy Mammoth","publishedDate":"2025-12-30T18:15:36.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953df9fb8dbf1281e6019e7","filtered":false,"isPending":false,"text":"Loving the products and seeing great results. DS ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T16:20:15.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Loving the products and seeing great…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T16:20:15.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"654daf087995ec0012ab88f5","displayName":"Dana","imageUrl":"","numberOfReviews":2,"countryCode":"CA","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your feedback and for your support. We’re delighted to hear you’re loving the supplements and seeing great results. If you ever need assistance or have questions, we’re always here to help.\nHappy Mammoth","publishedDate":"2025-12-30T18:15:08.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953c41ead17045437c5d704","filtered":false,"isPending":false,"text":"I’ve been taking hormone harming for a while now and have noticed a difference  in my moods and weight gain. I love it and will continue to take it!","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T14:22:54.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I’ve been taking hormone harming for a…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T14:22:54.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6953c41800ecba72189dd87a","displayName":"Rebecca Cammarata","imageUrl":"https://user-images.trustpilot.com/6953c41800ecba72189dd87a/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience and for your support. We’re really glad to hear you’ve noticed positive changes in your mood and weight and that it’s been working well for you. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-30T18:14:37.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69532426a8c7b967c4d0b0d6","filtered":false,"isPending":false,"text":"I am 15 days in my journey with Happy Mammoth. I am 52 and premenopausal experiencing fluid and mood change. I started on 4 tablets daily and noticed in the 3rd day that my mood was better and movement not so sluggish. I am now wanting to be more active and feeling I am closer to where I was prior to being premenopausal. There was only one morning that I felt the best I've felt in a long time. I am hoping there will be more of these days to come, so I will be continuing my journey. It hasn't completely shifted the jelly ring around my waist and fluid retention but now having the energy to do more exercise this is getting less and less obvious.","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T03:00:22.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I am 15 days in..","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T03:00:22.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"63f95e477a60510015d5b864","displayName":"Jacqui Dodd","imageUrl":"https://user-images.trustpilot.com/63f95e477a60510015d5b864/73x73.png","numberOfReviews":2,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":{"message":"Dear Jacqui,\nthank you so much for sharing your experience and your journey so far. We’re really glad to hear you’ve already noticed improvements in your mood, energy, and motivation to be more active, that’s wonderful to hear!\nIt’s also great that you’re feeling closer to yourself again as you continue.\nWe truly appreciate you taking the time to leave such thoughtful feedback and wish you continued positive progress as you move forward.\nHappy Mammoth","publishedDate":"2025-12-30T11:55:04.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6953166b2372f053efb03b60","filtered":false,"isPending":false,"text":"Great products that really make a difference and a really responsive team that goes above and beyond to sort any issues and answer any questions.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T02:01:47.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Great products that really make a…","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T02:01:47.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"644cb0ce72c55b001317a1c8","displayName":"Bronwen S","imageUrl":"","numberOfReviews":9,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for your kind feedback. We’re really happy to hear the supplements have made a difference for you and that our team was able to support you along the way. We truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:48:25.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":5,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695312d71d78aa7add60e994","filtered":false,"isPending":false,"text":"I decided to try the Happy Mammoth Collagen because it was a better price than another one I had tried. I also preferred to buy a tub rather than sachets. To be honest, it took a couple of weeks to heal my tummy and begin to see results but I can honestly say I have far less pains, bloating and urgency and much more regularity. I stir it in to my yoghurt each morning. I recommend giving it a try to see if it works for you.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-30T01:46:31.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Give it a try!","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-30T01:46:31.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5ecf6aabe8866c32f6529701","displayName":"Andrea","imageUrl":"","numberOfReviews":1,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really glad to hear you noticed positive changes after giving it a bit of time and that it’s been helping with your digestion. We truly appreciate your recommendation and taking the time to leave such thoughtful feedback.\nHappy Mammoth","publishedDate":"2025-12-30T11:48:11.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6952d63b9feb0ca6798d15ec","filtered":false,"isPending":false,"text":"I really feel like it’s made a difference to my mental health! I feel calmer and have more ‘space’ ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T21:27:55.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"It’s made a difference to my mental health","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-30T00:00:00.000Z","publishedDate":"2025-12-29T21:27:55.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"61cd27d1fc2cc600125ede03","displayName":"Joanna Shapley","imageUrl":"","numberOfReviews":3,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really glad to hear you’re feeling calmer and noticing a positive shift, that means a lot to us. We truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:47:55.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6952c5190b7fb66a75ac0acc","filtered":false,"isPending":false,"text":" doesn't do anything atall...... definitely wouldnt reccomend ","rating":1,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T20:14:49.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"doesn't do anything atall.....","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-02T00:00:00.000Z","publishedDate":"2025-12-29T20:14:49.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6654dde74c2ef84c10e2057e","displayName":"Corinna Bailey","imageUrl":"https://user-images.trustpilot.com/6654dde74c2ef84c10e2057e/73x73.png","numberOfReviews":2,"countryCode":"GB","hasImage":true,"isVerified":false},"reply":{"message":"Hi Corinna!\n\nThank you for sharing your feedback. We’re sorry to hear that the supplement didn’t work out for you.\n\nIf you’re open to it, we’d be happy to look into your experience and see how we can best support you. Please feel free to reach out to us at reviews@happymammoth.co with your order details, as reviews are not linked to customers accounts. And remember, if it wasn’t the right fit, we do offer a 60-day money-back guarantee.\n\nThank you for taking the time to leave a review.\nWishing you an excellent day ahead,\n\nHappy Mammoth.","publishedDate":"2025-12-30T11:05:15.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6952b4d69e64a2ec366c8525","filtered":false,"isPending":false,"text":"So far the hormonal isn't helping with hot flashes and sweats are worse aa far as the weight and belly unsure as of yet. I do seem to have more energy ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T19:05:26.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"So far the hormonal isn't helping.  with…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-29T19:05:26.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5a21a5560000ff000aea91ba","displayName":"Michelle","imageUrl":"","numberOfReviews":2,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Hi Michelle!\nThank you for sharing your experience so far. We’re sorry to hear that the hot flashes and sweats haven’t improved yet, and we understand how frustrating that can be. It’s good to hear you’ve noticed an increase in energy, though, and responses can vary as the body adjusts over time.\nIf you’d like, we’re happy to look into this further and support you as you continue. Please feel free to reach out to us at reviews@happymammoth.co with your order details so we can assist you.\nThank you for taking the time to leave your feedback.\nHappy Mammoth","publishedDate":"2025-12-30T11:54:06.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69527410e9de7c2443a57e38","filtered":false,"isPending":false,"text":"Great products and more importantly, the BEST customer service of any company I've dealt with. With so many internet companies and so many choices, Happy Mammoth is the real deal!","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T14:29:04.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"BEST Customer Service!","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-19T00:00:00.000Z","publishedDate":"2025-12-29T14:29:04.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"695273e900ecba89719c524e","displayName":"Arlene Carvajal","imageUrl":"","numberOfReviews":1,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for your kind words. We’re thrilled to hear you’ve had such a positive experience with both our supplements and our customer service, that truly means a lot to us.\nWe really appreciate your support and taking the time to share this.\nHappy Mammoth","publishedDate":"2025-12-30T11:47:28.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6952679a2aa51c08b6d2c50b","filtered":false,"isPending":false,"text":"I have been using the product for a little over a week. I’ve noticed some improvement but will update as I use the product longer. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T13:35:54.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I have been using the product for a…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-29T13:35:54.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6952678d6148ead5ee1cb8a1","displayName":"A.L","imageUrl":"","numberOfReviews":1,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you for sharing your experience so far. We’re glad to hear you’ve already noticed some improvement and appreciate you taking the time to leave a review. We wish you continued positive results as you continue.\nHappy Mammoth","publishedDate":"2025-12-30T11:53:33.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695252e74f8ba8437b488b7d","filtered":false,"isPending":false,"text":"Good product, more energy, better skin, less snappy. Wasn’t sure it was doing anything until I’d run out and stopped taking them for a couple of weeks and opposite of the symptoms above returned. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T12:07:35.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Good product","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-29T12:07:35.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6123fd3189cfa100134bbe6f","displayName":"Jackie","imageUrl":"","numberOfReviews":2,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you for sharing your experience. We’re really glad to hear you noticed more energy, better skin, and an overall improvement.\n We truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:47:02.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69524e34849fb3b06bbffd5b","filtered":false,"isPending":false,"text":"After starting to use Happy Mammoth prebiotic collagen protein I have been feeling amazing, my skin is growing and Im looking great, I would highly recommend this to all my friend and family","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T11:47:32.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Happy Mammoth = Happy Mumma","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-10T00:00:00.000Z","publishedDate":"2025-12-29T11:47:32.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"654f35061b97c200129b4b8f","displayName":"Lisa Warren","imageUrl":"https://user-images.trustpilot.com/654f35061b97c200129b4b8f/73x73.png","numberOfReviews":2,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing this! We’re thrilled to hear you’re feeling amazing and noticing such positive changes. We really appreciate your recommendation and taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:46:38.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69520c3b85a5baf3bdf7544b","filtered":false,"isPending":false,"text":"First time trying Hormone harmony… only about 3 weeks in but am now not so tired feeling and I work in healthcare and am on the rd a lot. Also have noticed that I’m not as bloated around the middle!!! Will get a new bottle definitely to Carry on with and hopefully see a weight loss as well . Do recommend ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T07:06:03.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"First time trying Hormone harmony… only…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-29T07:06:03.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"69520c2b6148eafdd41c5036","displayName":"Samantha Haden","imageUrl":"https://user-images.trustpilot.com/69520c2b6148eafdd41c5036/73x73.png","numberOfReviews":1,"countryCode":"NZ","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear you’re feeling less tired and noticing less bloating already, that’s great to know!\n We truly appreciate your recommendation and wish you continued positive results as you continue.\nHappy Mammoth","publishedDate":"2025-12-30T11:46:11.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951e976a343622f1c7eafb7","filtered":false,"isPending":false,"text":"It was a great experience ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T04:37:42.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"It was a great experience","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-29T04:37:42.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"695163513d98f04f5f0c56fb","displayName":"Royston Thomas","imageUrl":"https://user-images.trustpilot.com/695163513d98f04f5f0c56fb/73x73.png","numberOfReviews":8,"countryCode":"AE","hasImage":true,"isVerified":false},"reply":{"message":"Thank you for your feedback! We’re glad to hear you had a great experience. We really appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:53:16.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951e4b7e4a750902d8d51c5","filtered":false,"isPending":false,"text":"Love the products I ordered and been using for 58 days now. Happy hormones and estrocontrol. My symptoms have minimal now. Incorporated with other products helped huge. So all together great.. minus discontinuing estrocontrol product which I found out about 3 weeks ago after I couldn't find it on my account. I just finished my second bottle of estrocontrol and will try another product with happy hormone product and see how that goes with my symptoms. I wish they didn't discontinue the estrocontrol in Canada.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T04:17:27.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Love the products has helped with my pre-menopausal symptoms ","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-10-29T00:00:00.000Z","publishedDate":"2025-12-29T04:17:27.000Z","updatedDate":"2025-12-30T16:28:20.000Z","submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"66aa5d0676ae2b0b7fb5e51d","displayName":"Jennifer Smith","imageUrl":"https://user-images.trustpilot.com/66aa5d0676ae2b0b7fb5e51d/73x73.png","numberOfReviews":2,"countryCode":"CA","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear you’ve noticed such positive changes in your symptoms and that the supplements have been helpful for you overall.\nWe also appreciate you mentioning your experience with the discontinued supplement, and we’re glad to hear you’re exploring other options alongside your current routine. Thank you for taking the time to leave such thoughtful feedback.\nHappy Mammoth","publishedDate":"2025-12-30T11:45:44.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951d3be6aed598d5b156f47","filtered":false,"isPending":false,"text":"I was skeptical at first because it was another Facebook ad and we all know how that goes.  Products actually gave me energy I haven’t had in years, felt like my old self again.  Ordering my second bottle right now.  You only live once so you might as well try it once.  Hope to see continued results. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T03:05:02.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"YOU must try…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-26T00:00:00.000Z","publishedDate":"2025-12-29T03:05:02.000Z","updatedDate":"2025-12-29T13:24:39.000Z","submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6951d3a9d7ccaa39ec80d049","displayName":"Crystal Joy","imageUrl":"","numberOfReviews":1,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really glad to hear you’re feeling more like yourself again and that you’ve noticed such a boost in energy. We truly appreciate you giving it a try and coming back for a second bottle.\nThanks again for taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:45:17.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951b80a1fc05a49a6038a99","filtered":false,"isPending":false,"text":"I highly rate Happy Mammoth, by the third week of taking the capsules. I had little to no bloating in my tummy and I discovered I had a lot more energy. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T01:06:50.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I highly rate Happy Mammoth","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-29T01:06:50.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6951b7fdd7ccaa6f7480beb6","displayName":"Natalie Bauld","imageUrl":"https://user-images.trustpilot.com/6951b7fdd7ccaa6f7480beb6/73x73.png","numberOfReviews":1,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear you noticed less bloating and more energy, that’s wonderful to know!\nWe truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:44:56.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951b476e8616bc8325a18f4","filtered":false,"isPending":false,"text":"Ilmakiage eyeliners are waste of money. I bought 2 of the LONG-WEAR EYE PENCIL Cosmo (LUSTRE). Is not a long wear at all. It was such an inconvenience. Ruined my whole makeup at the very beginning of the party. Do Not BUY IT... ","rating":1,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-29T00:51:34.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Ilmakiage eyeliners are waste of money","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-25T00:00:00.000Z","publishedDate":"2025-12-29T00:51:34.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"667a602f3a6fe00b2c270c6f","displayName":"Amal Timrose","imageUrl":"https://user-images.trustpilot.com/667a602f3a6fe00b2c270c6f/73x73.png","numberOfReviews":7,"countryCode":"GB","hasImage":true,"isVerified":false},"reply":{"message":"Hi Amal,\nThank you for taking the time to share your experience. It looks like this review may have been intended for a different company, as we don’t sell makeup or eyeliners.\nIf this was posted in error, we completely understand. Should you have any questions or feedback related to Happy Mammoth supplements, we’d be more than happy to help.\nThank you for your understanding.\nHappy Mammoth","publishedDate":"2025-12-29T12:17:17.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695199b5d4a10981a265c15e","filtered":false,"isPending":false,"text":"Happy Mammoth has made such a difference for me. I started using this product around 3 months ago. My symptoms are now much more manageable, and I am sleeping through the night again. I no longer need to rely on birth control to cope. I feel more balanced and in control of my health, and I’m so glad I found this.","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T22:57:25.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Very happy ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-29T00:00:00.000Z","publishedDate":"2025-12-28T22:57:25.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"69519993d7ccaa2f2a80a5e3","displayName":"Jac","imageUrl":"","numberOfReviews":1,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear how much of a difference the supplement has made for you and that you’re feeling more balanced and sleeping well again. We truly appreciate you taking the time to leave such thoughtful feedback.\nHappy Mammoth","publishedDate":"2025-12-30T11:52:56.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695166003fa70a04dfe58cb8","filtered":false,"isPending":false,"text":"Because I used after have many sinton,Before use I don’t want nothing my husband can’t touch me, I sued a lot, can’t sleeping after used all my sinton going I’m very happy with Happy mommoth I recommend 💯💯💯💯","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T19:16:49.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Because I used after have many…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-28T00:00:00.000Z","publishedDate":"2025-12-28T19:16:49.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"695165fc6148eaa7ec1bd839","displayName":"Rafael Almonte","imageUrl":"https://user-images.trustpilot.com/695165fc6148eaa7ec1bd839/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear you’re feeling so much better and that you’ve noticed such positive changes. We truly appreciate your recommendation and taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:41:44.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695156eeebdf487cd79ea7c0","filtered":false,"isPending":false,"text":"Happy Mammoth hormone harmony is a great product.\n…transparency on ingredients \n…curbs appetite\n…eliminates hot flashes and night sweats \nI use this product regularly, and highly recommend it for people experiencing menopausal symptoms. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T18:12:30.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Hormone Harmony Works!","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-10-01T00:00:00.000Z","publishedDate":"2025-12-28T18:12:30.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"695156bc3d98f025460c4a54","displayName":"Lori LaBoone","imageUrl":"https://user-images.trustpilot.com/695156bc3d98f025460c4a54/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear the supplement has been working so well for you and that you appreciate the transparency around ingredients. We truly appreciate your recommendation and taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:52:30.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69515070026fc6ca786170b1","filtered":false,"isPending":false,"text":"Fast shipping and ordering was easy. I like the product and will order again.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T17:44:48.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Fast shipping and ordering was easy","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-11-01T00:00:00.000Z","publishedDate":"2025-12-28T17:44:48.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6951506631cbb94fef806925","displayName":"Tina Benson","imageUrl":"https://user-images.trustpilot.com/6951506631cbb94fef806925/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you for your feedback! We’re glad to hear ordering was easy, shipping was fast, and that you’re enjoying the supplement. We really appreciate your support and look forward to serving you again.\nHappy Mammoth","publishedDate":"2025-12-30T11:41:06.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951278d3b9209f72b886c9b","filtered":false,"isPending":false,"text":"A few hundred £ down, I can confirm that Happy Mammoth products have done precisely nothing for me.  \n\nExpensive mind games ","rating":1,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T14:50:21.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"A few hundred £ down","likes":1,"source":"Organic","dates":{"experiencedDate":"2025-12-28T00:00:00.000Z","publishedDate":"2025-12-28T14:50:21.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"54f860f90000ff0001af3e59","displayName":"Charlie Millar","imageUrl":"","numberOfReviews":21,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Hey Charlie!\n\nThank you for sharing your feedback. We’re sorry to hear that the supplements didn’t work for you yet.\n\nEveryone’s body responds differently, and results can vary when using natural ingredients. That said, if the supplements didn’t feel like the right fit for you, we do offer a 60-day money-back guarantee and would be happy to discuss this with you.\n\nWe’d really love the opportunity to turn your experience around. Please feel free to reach out to us at reviews@happymammoth.co with your order details, and we’ll be happy to look into this for you and assist further.\n\nThank you for sharing your experience.\nWishing you an excellent day ahead!\nHappy Mammoth","publishedDate":"2025-12-29T12:13:50.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69511a4f5beabe85e3a0d1c4","filtered":false,"isPending":false,"text":"Not bad so far, still not finish the first month. Some slight changes, still going to try a couple of more month ","rating":3,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T13:53:51.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Not bad so far","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-28T00:00:00.000Z","publishedDate":"2025-12-28T13:53:51.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"69511a4b3d98f03dad0c10a0","displayName":"Angeles Rodenas","imageUrl":"https://user-images.trustpilot.com/69511a4b3d98f03dad0c10a0/73x73.png","numberOfReviews":1,"countryCode":"ES","hasImage":true,"isVerified":false},"reply":{"message":"Hi Angeles,\n\nThank you for sharing your experience and feedback so far.\n\nIt’s great to hear you’ve noticed some changes already. Since our supplements are made with natural ingredients, it’s very common for results to continue building over time.\n\nIf you have any questions along the way or would like support as you continue, please feel free to reach out to us at reviews@happymammoth.co with your order details. We’re always here to help.\n\nThank you again for sharing your feedback, and we wish you the best as you continue.\n\nHappy Mammoth","publishedDate":"2025-12-29T12:03:48.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6951152c8dd7d2a37b6b2f00","filtered":false,"isPending":false,"text":"Overall I’m happy. Sleeping better, less moody, more regular cycle, easier to say no to sweets and snacks with a balanced diet and exercise and the scale is going down. Feeling more like me!","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T13:31:56.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Overall I’m happy","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-28T00:00:00.000Z","publishedDate":"2025-12-28T13:31:56.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6951151c31cbb9abdf803061","displayName":"A J","imageUrl":"https://user-images.trustpilot.com/6951151c31cbb9abdf803061/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really happy to hear you’re sleeping better, feeling more balanced, and noticing such positive changes overall. It’s wonderful to know you’re feeling more like yourself again.\nWe truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:52:06.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"6950f0328c9cbd44337bee53","filtered":false,"isPending":false,"text":"Aiuta nella ritenzione idrica","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T10:54:10.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Aiuta nella ritenzione idrica","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-28T00:00:00.000Z","publishedDate":"2025-12-28T10:54:10.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6950f02b31cbb9138880135c","displayName":"Aster Bereket","imageUrl":"https://user-images.trustpilot.com/6950f02b31cbb9138880135c/73x73.png","numberOfReviews":1,"countryCode":"IT","hasImage":true,"isVerified":false},"reply":{"message":"Grazie per aver condiviso il tuo feedback. Siamo lieti di sapere che l'integratore ti ha aiutato a combattere la ritenzione idrica. Apprezziamo molto il tempo che hai dedicato a lasciare una recensione.\nHappy Mammoth","publishedDate":"2025-12-30T11:51:28.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"it","location":null},{"id":"695075a483eba28adf70279d","filtered":false,"isPending":false,"text":"I bought the protein collagen with prebiotic vanilla bean. Yum my go to every morning love the taste. The drink has made my digestive system work better. Will keep buying as amazing.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-28T02:11:16.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I bought the protein collagen with…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-28T00:00:00.000Z","publishedDate":"2025-12-28T02:11:16.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"60990eefbab7a70019f863cd","displayName":"Michelle Forster","imageUrl":"","numberOfReviews":5,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience, we’re really happy to hear you’re enjoying the taste and that it’s been a great addition to your mornings. It’s wonderful to know you’ve noticed such positive digestive benefits as well.\nWe truly appreciate your support and taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:40:35.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"69503d90f242bffcacb54ad6","filtered":false,"isPending":false,"text":"I was really hoping ot could it work for me, but the maca roots and liquirish root gave hypertension hedache and migraine when i came off the product.\nI would not reccomend it","rating":2,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T22:12:00.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Not good ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-15T00:00:00.000Z","publishedDate":"2025-12-27T22:12:00.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5ead98ff995ff2690cfdf877","displayName":"Marta","imageUrl":"","numberOfReviews":10,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Hi Marta,\n\nThank you for taking the time to share your experience. We’re truly sorry to hear that you felt unwell and experienced these symptoms.\nWhile our supplements don’t typically cause these reactions, we understand that certain ingredients may not suit everyone, and your wellbeing is always our top priority.\n\nWith the information you provided, we were able to locate your account and have processed your refund within our guarantee period. You should see this reflected within the next 3 to 5 business days.\n\nWe will also share your feedback with our internal teams, as it’s important to us for ongoing improvements. Please feel free to reply to that same email thread for further assistance.\n\nThank you again for sharing your feedback.\nHappy Mammoth","publishedDate":"2025-12-29T11:26:18.000Z","updatedDate":"2025-12-29T11:50:19.000Z"},"consumersReviewCountOnSameDomain":2,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"695017fb3a8f1d39a17ab79a","filtered":false,"isPending":false,"text":"Sinnvolle Zusammenstellung, aber teuer!\nSinnvolle Zusammenstellung, aber m.e. sehr sehr teuer. Die Inhaltsstoffe rechtfertigen das nicht. Hier wird ordentlich verdient, was ja OK ist, niemand verschenkt etwas.\nAber man muss auf dem Teppich bleiben!\n\nBewertung wurde vom Unternehmen entfernt. Interessant. Aber ich plaziere sie gerne nochmal! ","rating":1,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T19:31:39.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"Sinnvolle Zusammenstellung","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-27T00:00:00.000Z","publishedDate":"2025-12-27T19:31:39.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"649f50b204b5ca00118cedfb","displayName":"Michaela Wipfler","imageUrl":"https://user-images.trustpilot.com/649f50b204b5ca00118cedfb/73x73.png","numberOfReviews":9,"countryCode":"DE","hasImage":true,"isVerified":false},"reply":{"message":"Hallo Michaela,\n\nvielen Dank, dass Sie sich die Zeit genommen haben, uns Ihr ehrliches Feedback mitzuteilen. Wir wissen es sehr zu schätzen, dass Sie Ihre Erfahrungen und Ihre Sichtweise so offen geschildert haben. Wir verstehen Ihre Bedenken bezüglich der Preise und es ist völlig legitim, zu hinterfragen, ob ein Nahrungsergänzungsmittel seinen Preis wert ist. Unsere Preise spiegeln die Qualität der verwendeten Inhaltsstoffe, die von uns durchgeführten Tests (einschließlich Sicherheits- und Reinheitstests) sowie die von uns eingehaltenen Standards wider, um Konsistenz und Transparenz zu gewährleisten. Gleichzeitig verstehen wir aber auch, dass Wertvorstellungen subjektiv sind und was sich für den einen richtig anfühlt, muss es für den anderen nicht sein.\n\nWir möchten auch Ihre Bedenken bezüglich der Entfernung Ihrer Bewertung klären. Wir entfernen keine Bewertungen, auch nicht kritische. Wenn eine Bewertung entfernt wird, geschieht dies in der Regel aufgrund von Plattformrichtlinien oder Verifizierungsanforderungen und nicht, um Feedback zu unterdrücken. Unser Ziel ist es stets, die Kundenerfahrung zu verstehen und, wo immer möglich, Unterstützung anzubieten.\n\nWenn Sie damit einverstanden sind, würden wir uns die Sache gerne genauer ansehen und prüfen, ob wir Ihnen weiterhelfen können. Gerne können Sie uns unter reviews@happymammoth.co Ihren vollständigen Namen und Ihre Bestellnummer mitteilen, damit wir Ihnen direkt weiterhelfen können. Bewertungen sind nicht mit Kundenkonten verknüpft.\n\nVielen Dank für Ihr Feedback,\n\nHappy Mammoth.","publishedDate":"2025-12-29T11:15:29.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"de","location":null},{"id":"695002f3074f136a18f28eb9","filtered":false,"isPending":false,"text":"I’ve been on harmone harmony for two months and the bloat is gone, I feel so much better. Just started the ultimate weight control, two weeks, and put on a pair of jeans yesterday that I haven’t worn in a while. They snapped and zipped right up without struggling or tummy bulge! I love it!","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T18:01:55.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"No more struggling with jeans zipper!","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-15T00:00:00.000Z","publishedDate":"2025-12-27T18:01:55.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5c79e46ca159c233b3beef53","displayName":"Liz Jost","imageUrl":"","numberOfReviews":3,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing this! We’re thrilled to hear how much better you’re feeling and that the bloating has improved. It’s wonderful to know you’re noticing such positive changes and feeling more comfortable in your clothes again.\nWe really appreciate you taking the time to leave a review and sharing your experience.\nHappy Mammoth","publishedDate":"2025-12-29T18:39:59.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":2,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694ff9a8402faf508b4064cd","filtered":false,"isPending":false,"text":"After feeling irritated and angry for months, Hormone Harmony turned that on its head in 24 hours. I wasn’t expecting that and I even sleep better now. So glad I decided to buy these supplements. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T17:22:16.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Results in 24 hours ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-11-14T00:00:00.000Z","publishedDate":"2025-12-27T17:22:16.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694ff98cd7ccaa2a547f6373","displayName":"Jo","imageUrl":"","numberOfReviews":1,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really glad to hear you’ve noticed such a positive shift in how you’re feeling and that your sleep has improved as well. We truly appreciate you taking the time to leave a review.\nThanks again for your support.\nHappy Mammoth","publishedDate":"2025-12-29T18:39:26.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694fec7ed473bd5289163f00","filtered":false,"isPending":false,"text":"I have been taking this product for 2 months now.  It claimed that it helped with weight loss.  I have gained almost 10 pounds while taking it.  Should be helping my immune system and I have gotten sick with a terrible cold this year.  I haven’t been sick in years.  It’s a very pricey supplement and it did nothing.  I am disappointed.","rating":2,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T16:26:06.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"I have been taking this product for 2…","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-27T00:00:00.000Z","publishedDate":"2025-12-27T16:26:06.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694fec4a3d98f00db30b3ffc","displayName":"Shannon Wildish","imageUrl":"https://user-images.trustpilot.com/694fec4a3d98f00db30b3ffc/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Hi Shannon,\n\nThank you for taking the time to share your experience and feedback, we truly appreciate it. \n\nWe’re really sorry to hear that you feel disappointed with your experience using our supplement.\nWhile our supplements are designed to support the body naturally, responses can vary from person to person, and they’re not intended to cause weight gain or illness. We understand how frustrating this must feel, especially after using the supplement for a couple of months.\n\nWe’d like the opportunity to look into this further and see how we can best support you. If you’re open to it, please reach out to us at reviews@happymammoth.co with your full name and order number, as reviews aren’t linked to customer accounts.\n\nIf the supplement didn’t feel like the right fit for you, please remember we offer a 60-day money-back guarantee and would be happy to discuss this option with you as well.\n\nThank you again for sharing your feedback.\nHappy Mammoth.","publishedDate":"2025-12-29T11:42:49.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694fcd934dfc57eab87570a6","filtered":false,"isPending":false,"text":"Used it for a month and feeling a lot better ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T14:14:11.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Used it for a mon1 month review th and feeling a lot…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-27T00:00:00.000Z","publishedDate":"2025-12-27T14:14:11.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694fcd683d98f0a3260b1ec0","displayName":"David","imageUrl":"","numberOfReviews":1,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Thank you for sharing your experience. We’re really happy to hear you’re feeling a lot better after using the supplement for a month. We truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:50:53.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694fb787ef0cfeebc5ecd51d","filtered":false,"isPending":false,"text":"Will buy again","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T12:40:07.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Will buy again","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-27T00:00:00.000Z","publishedDate":"2025-12-27T12:40:07.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5dc49dad567fde1d810741e7","displayName":"Neill","imageUrl":"","numberOfReviews":6,"countryCode":"IE","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for your feedback, we really appreciate it and are glad to hear you’ll be buying again.\nHappy Mammoth","publishedDate":"2025-12-29T18:39:03.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694f57f0db85d9ab036ef74d","filtered":false,"isPending":false,"text":"Quick delivery of goods. Worked on bloating within days. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-27T05:52:16.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Quick delivery of goods","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-18T00:00:00.000Z","publishedDate":"2025-12-27T05:52:16.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694f57e73d98f07ab10ad61a","displayName":"Elisha Ross","imageUrl":"https://user-images.trustpilot.com/694f57e73d98f07ab10ad61a/73x73.png","numberOfReviews":1,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":{"message":"Thank you for sharing your feedback. We’re really glad to hear delivery was quick and that you noticed an improvement with bloating so quickly. We truly appreciate you taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-30T11:50:38.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694ef160c8dca35a71eba091","filtered":false,"isPending":false,"text":"I’ve tried Happy Mammoth, then switched to a different product. There was no comparison to how much better I felt with Happy Mammoth, I didn’t even finish the other product before I went back to Happy Mammoth. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T22:34:40.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I’ve tried Happy Mammoth","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-01T00:00:00.000Z","publishedDate":"2025-12-26T22:34:40.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"56e6358b0000ff000a0e705f","displayName":"Jovette","imageUrl":"","numberOfReviews":6,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really glad to hear you noticed such a positive difference and chose to come back, that truly means a lot to us.\nWe appreciate your support and taking the time to leave a review.\nHappy Mammoth","publishedDate":"2025-12-29T18:38:36.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694e9411a2b8a21883478745","filtered":false,"isPending":false,"text":"The Hormone Harmony has really helped with my sleep. And I’ve been in the best mood lately! I’m ordering my second jar now.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T15:56:33.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"The Hormone Harmony has really helped…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-26T00:00:00.000Z","publishedDate":"2025-12-26T15:56:33.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694e940900ecba9e6e991939","displayName":"Jayne Cambria","imageUrl":"https://user-images.trustpilot.com/694e940900ecba9e6e991939/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience!  We’re really happy to hear the supplement has been helping with your sleep and mood. We truly appreciate you taking the time to leave a review and for coming back for another jar.\nThanks again for your support.\nHappy Mammoth","publishedDate":"2025-12-29T18:36:37.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694e60e08d367fcda664cb6b","filtered":false,"isPending":false,"text":"It is the only supplement that helped me kopse weight during menopause.  Thanks a million ❤️","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T12:18:08.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"It is the only supplement that helped…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-26T00:00:00.000Z","publishedDate":"2025-12-26T12:18:08.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"60451150e8accf001a5c4f73","displayName":"Gonny Hazelhoff","imageUrl":"","numberOfReviews":12,"countryCode":"NL","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience and for your support. We’re truly glad to hear it’s helped you with weight loss during menopause. If you ever need assistance or have questions, we’re always here to help.\nHappy Mammoth","publishedDate":"2025-12-26T13:29:26.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694e504c3a86a0841168087b","filtered":false,"isPending":false,"text":"Depuis que je prends ces gélules je me sens plus à l aise je n ai plus trop chaud  et j ai même réussi à perdre du poids la livraison est assez rapide et le soin apporté au colis est parfait merci","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T11:07:24.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"En forme ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-10-12T00:00:00.000Z","publishedDate":"2025-12-26T11:07:24.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694e50453d98f0ef3909c597","displayName":"Keltoum Patinon","imageUrl":"https://user-images.trustpilot.com/694e50453d98f0ef3909c597/73x73.png","numberOfReviews":1,"countryCode":"FR","hasImage":true,"isVerified":false},"reply":{"message":"Merci infiniment d'avoir partagé votre expérience et pour votre soutien. Nous sommes ravis d'apprendre que vous vous sentez plus à l'aise, que vous avez moins chaud et que vous constatez des changements positifs, et que tout est arrivé rapidement et bien emballé. Si vous avez besoin d'aide, nous sommes toujours là pour vous.\n\nHappy Mammoth","publishedDate":"2025-12-26T13:29:10.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"fr","location":null},{"id":"694e371f31feed4031f4b607","filtered":false,"isPending":false,"text":"Since i take Happy Mammoth my sleep is better. I didn’t wake up because i have heat….","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T09:19:59.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Since i take Happy Mammoth my sleep is…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-26T00:00:00.000Z","publishedDate":"2025-12-26T09:19:59.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694e3717d7ccaa5c527dccee","displayName":"Barbara Gross","imageUrl":"https://user-images.trustpilot.com/694e3717d7ccaa5c527dccee/73x73.png","numberOfReviews":1,"countryCode":"CH","hasImage":true,"isVerified":false},"reply":{"message":"Thank you for sharing your experience and for your support. We’re really glad to hear your sleep has improved and that you’re no longer waking up from heat. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:28:39.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694e2ad856c1cfff2de96bc6","filtered":false,"isPending":false,"text":"Ich nehme die Kapseln seit 8 Monaten jetzt und ich bin mehr als zufrieden. Meine Hormone sind definitiv im Einklang, Fressattacken wirklich kaum noch da und vor allem bin ich mit mir selbst im reinen. Ich habe nun bereits 8 kg wieder abgenommen ohne Leid. Bitte aber bedenken, dass auch Selbstdisziplin wichtig ist. Ich nehme es weiter und kann es empfehlen. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T08:27:36.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Ich nehme die Kapseln seit 8 Monaten…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-26T00:00:00.000Z","publishedDate":"2025-12-26T08:27:36.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"67b7a74e3f023f662cfbfd6a","displayName":"Steffi","imageUrl":"","numberOfReviews":3,"countryCode":"DE","hasImage":false,"isVerified":false},"reply":{"message":"Vielen Dank, dass Sie Ihre langjährigen Erfahrungen mit uns geteilt und uns unterstützt haben. Es freut uns sehr zu hören, dass Sie sich ausgeglichen und innerlich ruhig fühlen und mit der Zeit so positive Ergebnisse erzielen. Wir schätzen Ihre hilfreiche Empfehlung und stehen Ihnen jederzeit gerne zur Verfügung, falls Sie Unterstützung benötigen. Herzliche Grüße, Mammoth","publishedDate":"2025-12-26T13:28:24.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"de","location":null},{"id":"694e0ce7ad85842246f60294","filtered":false,"isPending":false,"text":"I find the information to be very helpful, easy to navigate the website and choose subscriptions, only issue would be that the next instalment isn’t being sent through soon enough to NZ customers, my first one got lost in customs and by the time I got sent the next lot I had been without my tablets for two weeks.\nThe team were very fast to help, let me know what they could do to help etc but the time for shipping is just abit longer to NZ maybe??\nAbsolutely LOVE the product. Truly life changing and I’ve definitely told my friends this 😊","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-26T06:19:51.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Life changing product","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-26T00:00:00.000Z","publishedDate":"2025-12-26T06:19:51.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694e0cc231cbb9fca27dc62a","displayName":"Emily","imageUrl":"","numberOfReviews":1,"countryCode":"NZ","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience. We’re really glad to hear how much the supplement has helped you and truly appreciate your kind words, it means a lot to us.\n\nWe’re sorry about the shipping delays to New Zealand and understand how frustrating it can be to be without the tablets. We appreciate your patience and your feedback, and we’re glad our team was able to support you.\nThank you again for taking the time to leave such a thoughtful review and for recommending us to your friends.\nHappy Mammoth","publishedDate":"2025-12-30T11:50:21.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694d21fb51d40cb14e2891d7","filtered":false,"isPending":false,"text":"After using Happy Mammoth pre-biotic collagen for about three months, I’ve been really impressed with the results. The taste is smooth with no chalky texture, and the vanilla flavor is light and pleasant. I’ve noticed an improvement in joint stiffness in my hands, shoulders, and feet, along with better digestion, which has been helpful since I’m on medication for rheumatoid arthritis. My wife has also felt less discomfort in her arthritic knee and has seen improvements with her IBS. I was hesitant at first because of the price, but it’s turned out to be a worthwhile purchase and something we’ll continue using.","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T13:37:31.000Z","reviewSourceName":"Organic","verificationSource":"invitation","verificationLevel":"not-verified","hasDachExclusion":false}},"title":"The taste is smooth with no chalky texture","likes":0,"source":"Organic","dates":{"experiencedDate":"2025-12-04T00:00:00.000Z","publishedDate":"2025-12-25T13:37:31.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6941408d6148ea70270ade94","displayName":"Joe Rivera","imageUrl":"","numberOfReviews":2,"countryCode":"US","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing such thoughtful feedback. We’re really glad to hear you’ve been impressed with the taste and texture, and that you and your wife have both noticed positive changes. We truly appreciate you taking the time to share your experience and for your continued support.\nHappy Mammoth","publishedDate":"2025-12-30T11:49:13.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694d1deebefd9d63c423d765","filtered":false,"isPending":false,"text":"I love the products. They do make me feel much better, balanced, less impulsive. I sleep better, fee more rested in the mornings and I am not blown anymore. That was a big problem for so many months if not years and now I feel better. It took only a few days until I started to feel the change. It’s a little pricey ( at least for me) but I am willing to count it in to my regular expenses. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T13:20:14.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I love the products","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-25T00:00:00.000Z","publishedDate":"2025-12-25T13:20:14.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"60540b9ed459e1001a07555c","displayName":"Uschi V","imageUrl":"","numberOfReviews":7,"countryCode":"DE","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience and for your support. We’re really glad to hear you’re feeling more balanced, sleeping better, and no longer dealing with bloating — especially after struggling with it for so long. We truly appreciate your honesty and your trust in making this part of your routine. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:27:39.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694d0585c4d40c3432d99da2","filtered":false,"isPending":false,"text":"This product is really calmed my symptoms down helped with my anxiety and sleep and makes me feel more like me again","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T11:36:05.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"This product is really calmed my…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-01T00:00:00.000Z","publishedDate":"2025-12-25T11:36:05.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"56ae317d0000ff000a0195a0","displayName":"customer","imageUrl":"","numberOfReviews":3,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience and for your support. We’re really glad to hear it’s helped calm your symptoms, support your sleep, and help you feel more like yourself again. If you ever need assistance or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:27:20.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694d04d1e5cd29d17c002d41","filtered":false,"isPending":false,"text":"Actually don’t feel bloated anymore ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T11:33:05.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Actually don’t feel bloated anymore","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-10-21T00:00:00.000Z","publishedDate":"2025-12-25T11:33:05.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694d04b83d98f0986c08c3e2","displayName":"Andrew Thompson","imageUrl":"https://user-images.trustpilot.com/694d04b83d98f0986c08c3e2/73x73.png","numberOfReviews":1,"countryCode":"GB","hasImage":true,"isVerified":false},"reply":{"message":"Thank you for sharing your experience and for your support. We’re so glad to hear you’re feeling less bloated now. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:27:05.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694cf2479daf75673e52cc38","filtered":false,"isPending":false,"text":"That the product work’s but it need’s 2 week’s after that no gut problem ever","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T10:13:59.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"That the product work’s but it need’s 2…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-05T00:00:00.000Z","publishedDate":"2025-12-25T10:13:59.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5bd0e0214de5666d34e5d6a3","displayName":"Jouni","imageUrl":"","numberOfReviews":37,"countryCode":"SE","hasImage":false,"isVerified":false},"reply":{"message":"Thank you for sharing your experience and for your support. We’re glad to hear it worked well for you and that your gut issues improved after the initial adjustment period. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:26:52.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694cea0703df2641b8f31c1d","filtered":false,"isPending":false,"text":"Was a bit sceptical at the start but it works. Great flavour. Highly recommended. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T09:38:48.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Was a bit sceptical at the start but it…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-25T00:00:00.000Z","publishedDate":"2025-12-25T09:38:48.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5ddbd4d6fc4e5b707d1f4631","displayName":"Phil Noble","imageUrl":"","numberOfReviews":6,"countryCode":"GB","hasImage":false,"isVerified":false},"reply":{"message":"Thank you for sharing your experience and for your support. We’re glad to hear it exceeded your expectations and that you’re enjoying the flavor. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:26:37.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694c8e9f5070c906990b1e1f","filtered":false,"isPending":false,"text":"Love my hormone harmony! I definitely feel the difference, I feel calmer & more energised. ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-25T03:08:47.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Love my hormone harmony","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-01T00:00:00.000Z","publishedDate":"2025-12-25T03:08:47.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694c8e9000ecba055d97962a","displayName":"Kylie Adams","imageUrl":"https://user-images.trustpilot.com/694c8e9000ecba055d97962a/73x73.png","numberOfReviews":1,"countryCode":"AU","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for sharing your experience and for your support. We’re glad to hear you’re feeling calmer and more energized. If you ever need help or have questions, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:26:25.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694c0bb7a43d6d2b231a2d98","filtered":false,"isPending":false,"text":"Excellent products. I am so glad to have these in my rotation. I take Estrocontrol and the Cellulite reduction pills every morning without fail. Great brand and products!!","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-24T17:50:15.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Excellent products","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-24T00:00:00.000Z","publishedDate":"2025-12-24T17:50:15.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694c0bae6148ea5079179324","displayName":"Eva Watson","imageUrl":"https://user-images.trustpilot.com/694c0bae6148ea5079179324/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you so much for your support and for sharing your experience. We’re glad to hear the supplements fit so well into your daily routine and that you’re enjoying them. If you ever need assistance, we’re always here to help.\nHappy Mammoth","publishedDate":"2025-12-26T13:26:03.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694bf3b3e89019d020ad4da7","filtered":false,"isPending":false,"text":"Since I started using several products I noticed a huge difference. My family and friends would mentioned I looked happier. After a few months I lost about 7 pounds that had been hard to get rid off. My hormones were more stable and those are some of the benefits I have seen by being consistent with taking these supplements. I decided to invest in my self and im so grateful I made the decision to give Happy Mammoth a try. I started using these supplements in April 2025.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-24T16:07:47.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Amazing benefits by investing in my self. ","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-24T00:00:00.000Z","publishedDate":"2025-12-24T16:07:47.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694bf37900ecba503496f533","displayName":"Sirenia Texta","imageUrl":"https://user-images.trustpilot.com/694bf37900ecba503496f533/73x73.png","numberOfReviews":1,"countryCode":"US","hasImage":true,"isVerified":false},"reply":{"message":"Thank you for sharing your experience and for your support. We’re so glad to hear you’ve noticed such positive changes and are feeling happier and more balanced. If you ever need help, we’re always here for you.\nHappy Mammoth","publishedDate":"2025-12-26T13:25:44.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694bab13f7dd30d185908510","filtered":false,"isPending":false,"text":"Arrived quickly, taste great and helps me ‘go’ everyday ","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-24T10:57:55.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"Impressed","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-24T00:00:00.000Z","publishedDate":"2025-12-24T10:57:55.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"5ff3b804e17491001abdf416","displayName":"kylie williamson","imageUrl":"","numberOfReviews":2,"countryCode":"NZ","hasImage":false,"isVerified":false},"reply":{"message":"Hi Kylie,\nThanks for sharing your experience. We’re glad it arrived quickly and that you’re enjoying the taste and daily support.\nWarm regards, Happy Mammoth","publishedDate":"2025-12-24T12:07:17.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694b41a5af308daca10ef951","filtered":false,"isPending":false,"text":"I have been using prebiotic collagen, ultimate weight control and hormone harmony and these products has helped me reduce bloating and reduce my cravings. Started at 81 kilos. Now down to 77. I also mix HIIT when I can everyday.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-24T03:28:05.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"I have been using prebiotic collagen","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-24T00:00:00.000Z","publishedDate":"2025-12-24T03:28:05.000Z","updatedDate":"2025-12-24T23:39:35.000Z","submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"6156b65446bc2a0012122e5c","displayName":"ivanshane trinidad","imageUrl":"","numberOfReviews":3,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Hi Ivanshane,\nThat’s fantastic progress. Thank you for sharing your experience.\nWarm regards, Happy Mammoth","publishedDate":"2025-12-24T12:07:46.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694b06017ccf390c441c4924","filtered":false,"isPending":false,"text":"Easy to order product with fast delivery, good value too getting a bundle. Feeling a change after 3 weeks with some symptoms lessening  and some changes to how I was feeling. The checklist prior was valuable to get the right product.","rating":5,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-23T23:13:37.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"A product that upholds its claims…","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-24T00:00:00.000Z","publishedDate":"2025-12-23T23:13:37.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"694b05e56148eae346169846","displayName":"Amy","imageUrl":"","numberOfReviews":1,"countryCode":"AU","hasImage":false,"isVerified":false},"reply":{"message":"Hi Amy,\nThank you for the lovely feedback. We’re pleased the ordering process was easy and that you’re already noticing positive changes after a few weeks.\nWarm regards, Happy Mammoth","publishedDate":"2025-12-24T12:08:02.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null},{"id":"694ad1f0d74bd4fcc862993c","filtered":false,"isPending":false,"text":"The products appear to work, Gut Repair and Estrocontrol for men. However, upkeeping the usage and creating a stack is frankly beyond the means of many who for sure are priced out. \n\nFurther, I thought i would try Men Gut Reset, it is utterly VILE. It tastes like cold Beef and Vanilla soup, leaves you wanting to vomit and repeats on you over and over. \n\nI do not see this as a sustainable long term subscription and there are flaws in certain products.\n\nHowever there is also something which is and if sensible priced may just turn out to be miraculously life-changing in some cases. ","rating":4,"labels":{"merged":null,"verification":{"isVerified":false,"createdDateTime":"2025-12-23T19:31:28.000Z","reviewSourceName":"BasicLink","verificationSource":"invitation","verificationLevel":"invited","hasDachExclusion":false}},"title":"The products appear to work....But","likes":0,"source":"BasicLink","dates":{"experiencedDate":"2025-12-23T00:00:00.000Z","publishedDate":"2025-12-23T19:31:28.000Z","updatedDate":null,"submittedDate":null},"report":null,"hasUnhandledReports":false,"consumer":{"id":"62f0f874853c0b00135b4e94","displayName":"Paul Constantine","imageUrl":"https://user-images.trustpilot.com/62f0f874853c0b00135b4e94/73x73.png","numberOfReviews":1,"countryCode":"GB","hasImage":true,"isVerified":false},"reply":{"message":"Hi Paul\nThank you so much for taking the time to share your feedback.\nIf you ever need anything, feel free to reach out. We're always happy to help.\nWarm wishes,\nHappy Mammoth","publishedDate":"2025-12-24T12:52:56.000Z","updatedDate":null},"consumersReviewCountOnSameDomain":1,"consumersReviewCountOnSameLocation":null,"productReviews":[],"language":"en","location":null}],"extraction_date":"2026-01-01T18:41:04.863605","total_reviews_extracted":80};
+
+      const Icons = {
+        calendar:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        star: '<svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        clock:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+        trendingUp:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+        trendingDown:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>',
+        checkCircle:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+        xCircle:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        edit: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+        tag: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+        thumbsUp:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+        thumbsDown:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>',
+        refresh:
+          '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
+      };
+
+      const formatDate = (dateStr) =>
+        new Date(dateStr).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+
+      const formatDateTime = (dateStr) =>
+        new Date(dateStr).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+      const formatResponseTime = (days) => {
+        if (!days || days === 0) return "—";
+
+        if (days < 1) {
+          const hours = days * 24;
+          return `${hours.toFixed(1)} hrs`;
+        }
+
+        return `${days.toFixed(1)} days`;
+      };
+
+      const getWeekRange = () => {
+        const end = new Date();
+        const start = new Date(end);
+        start.setDate(end.getDate() - 7);
+        return {
+          start: start.toISOString().split("T")[0],
+          end: end.toISOString().split("T")[0],
+        };
+      };
+
+      const filterReviewsByDateRange = (
+        reviews,
+        startDate,
+        endDate,
+        dateField = "publishedDate"
+      ) => {
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        return reviews.filter((r) => {
+          const date = new Date(r.dates[dateField]);
+          return date >= start && date <= end;
+        });
+      };
+
+      const calculateSentiment = (reviews) => {
+        const sentiment = { positive: 0, neutral: 0, negative: 0 };
+        reviews.forEach((r) => {
+          if (r.rating >= 4) sentiment.positive++;
+          else if (r.rating === 3) sentiment.neutral++;
+          else sentiment.negative++;
+        });
+        return sentiment;
+      };
+
+      const groupByField = (reviews, field) => {
+        return reviews.reduce((acc, review) => {
+          const key = review[field] || "unknown";
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        }, {});
+      };
+
+      const calculateAverage = (reviews, field) => {
+        if (!reviews.length) return 0;
+        return reviews.reduce((sum, r) => sum + r[field], 0) / reviews.length;
+      };
+
+      const analyzeReviews = (reviews) => {
+        const weekRange = getWeekRange();
+        const prevWeekStart = new Date(weekRange.start);
+        prevWeekStart.setDate(prevWeekStart.getDate() - 7);
+
+        const currentWeekReviews = filterReviewsByDateRange(
+          reviews,
+          weekRange.start,
+          weekRange.end
+        );
+        const prevWeekReviews = filterReviewsByDateRange(
+          reviews,
+          prevWeekStart.toISOString().split("T")[0],
+          weekRange.start
+        );
+
+        const updatedThisWeek = reviews.filter((r) => {
+          if (!r.dates.updatedDate) return false;
+          const updateDate = new Date(r.dates.updatedDate);
+          const publishDate = new Date(r.dates.publishedDate);
+          const wasNewThisWeek =
+            publishDate >= new Date(weekRange.start) &&
+            publishDate <= new Date(weekRange.end);
+          return (
+            updateDate >= new Date(weekRange.start) &&
+            updateDate <= new Date(weekRange.end) &&
+            !wasNewThisWeek
+          );
+        });
+
+        const prevUpdatedReviews = reviews.filter((r) => {
+          if (!r.dates.updatedDate) return false;
+          const updateDate = new Date(r.dates.updatedDate);
+          const publishDate = new Date(r.dates.publishedDate);
+          const wasNewPrevWeek =
+            publishDate >= prevWeekStart &&
+            publishDate < new Date(weekRange.start);
+          return (
+            updateDate >= prevWeekStart &&
+            updateDate < new Date(weekRange.start) &&
+            !wasNewPrevWeek
+          );
+        });
+
+        const languages = groupByField(currentWeekReviews, "language");
+        Object.keys(languages).forEach((key) => {
+          const upperKey = (key || "unknown").toUpperCase();
+          if (upperKey !== key) {
+            languages[upperKey] = languages[key];
+            delete languages[key];
+          }
+        });
+
+        const sources = { organic: 0, verified: 0, invited: 0 };
+        currentWeekReviews.forEach((r) => {
+          if (r.labels?.verification?.isVerified) sources.verified++;
+          else if ((r.source || "").toLowerCase() === "invited")
+            sources.invited++;
+          else sources.organic++;
+        });
+
+        const reviewsWithReplies = currentWeekReviews.filter((r) => r.reply);
+        const avgResponseTime = reviewsWithReplies.length
+          ? reviewsWithReplies.reduce((sum, r) => {
+              const diffDays =
+                (new Date(r.reply.publishedDate) -
+                  new Date(r.dates.publishedDate)) /
+                (1000 * 60 * 60 * 24);
+              return sum + diffDays;
+            }, 0) / reviewsWithReplies.length
+          : 0;
+
+        return {
+          current: {
+            count: currentWeekReviews.length,
+            updatedCount: updatedThisWeek.length,
+            avgRating: calculateAverage(currentWeekReviews, "rating"),
+            sentiment: calculateSentiment(currentWeekReviews),
+            languages,
+            sources,
+            responseRate: currentWeekReviews.length
+              ? (reviewsWithReplies.length / currentWeekReviews.length) * 100
+              : 0,
+            repliedCount: reviewsWithReplies.length,
+            avgResponseTime,
+            reviews: currentWeekReviews,
+          },
+          previous: {
+            count: prevWeekReviews.length,
+            updatedCount: prevUpdatedReviews.length,
+            avgRating: calculateAverage(prevWeekReviews, "rating"),
+          },
+          weekRange,
+        };
+      };
+
+      const analyzeTopMentions = (reviews, topMentions = []) => {
+        if (!topMentions.length || !reviews.length) {
+          return { positive: [], negative: [], neutral: [] };
+        }
+
+        const topicSentiment = {};
+
+        topMentions.forEach((topic) => {
+          topicSentiment[topic] = {
+            positive: 0,
+            negative: 0,
+            neutral: 0,
+            total: 0,
+          };
+          const topicWords = topic.toLowerCase().split(" ");
+
+          reviews.forEach((review) => {
+            const searchText = `${review.text || ""} ${
+              review.title || ""
+            }`.toLowerCase();
+            if (topicWords.some((word) => searchText.includes(word))) {
+              topicSentiment[topic].total++;
+              if (review.rating >= 4) topicSentiment[topic].positive++;
+              else if (review.rating === 3) topicSentiment[topic].neutral++;
+              else topicSentiment[topic].negative++;
+            }
+          });
+        });
+
+        const categorized = { positive: [], negative: [], neutral: [] };
+
+        Object.entries(topicSentiment).forEach(([topic, sentiment]) => {
+          if (sentiment.total === 0) return;
+          const negRatio = sentiment.negative / sentiment.total;
+          const posRatio = sentiment.positive / sentiment.total;
+          if (negRatio > 0.6) categorized.negative.push(topic);
+          else if (posRatio > 0.6) categorized.positive.push(topic);
+          else categorized.neutral.push(topic);
+        });
+
+        return categorized;
+      };
+
+      const calculateChange = (current, previous) => {
+        const change = current - previous;
+        const pct = previous > 0 ? ((change / previous) * 100).toFixed(1) : "0";
+        return { change, pct };
+      };
+
+      const renderTrendIcon = (change) =>
+        change >= 0 ? Icons.trendingUp : Icons.trendingDown;
+
+      const renderHeader = (data, analytics) => {
+        const { company } = data;
+        const { weekRange, current, previous } = analytics;
+        const reviewChange = calculateChange(current.count, previous.count);
+
+        return `
+          <div class="header">
+            <div class="header-row">
+              <div class="brand">
+                <div class="logo">
+                  <img src="${company.logo_url}" alt="${
+          company.brand_name
+        } logo">
+                </div>
+                <div class="brand-info">
+                  <h1>${company.brand_name} — Weekly Trustpilot Report</h1>
+                  <div class="meta">
+                    <span>${
+                      Icons.calendar
+                    }<strong>Period:</strong> ${formatDate(
+          weekRange.start
+        )} → ${formatDate(weekRange.end)}</span>
+                    <span>${
+                      Icons.clock
+                    }<strong>Generated:</strong> ${formatDate(
+          new Date().toISOString()
+        )}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="header-stats">
+                <div class="stat-pill">
+                  <div class="label">Trust Score</div>
+                  <div class="value">${company.trust_score}/5</div>
+                  <div class="sub">Overall rating</div>
+                </div>
+                <div class="stat-pill">
+                  <div class="label">Total Reviews</div>
+                  <div class="value">${company.total_reviews.toLocaleString()}</div>
+                  <div class="sub">All-time</div>
+                </div>
+                <div class="stat-pill highlight">
+                  <div class="label">New Reviews</div>
+                  <div class="value">${current.count}</div>
+                  <div class="sub" style="color:${
+                    reviewChange.change >= 0 ? "var(--accent)" : "var(--danger)"
+                  }">
+                    ${renderTrendIcon(reviewChange.change)} ${
+          reviewChange.change >= 0 ? "+" : ""
+        }${reviewChange.pct}% vs last week
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      };
+
+      // const renderHighlights = (analytics) => {
+      //   const { current, previous } = analytics;
+      //   const reviewChange = calculateChange(current.count, previous.count);
+      //   const updatedChange = calculateChange(
+      //     current.updatedCount,
+      //     previous.updatedCount
+      //   );
+      //   const ratingChange = current.avgRating - previous.avgRating;
+
+      //   return `
+      //     <div class="highlights">
+      //       <div class="highlights-title">
+      //         <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      //         Weekly Highlights
+      //       </div>
+      //       <div class="highlights-grid">
+      //         <div>${Icons.edit}<span><strong>${
+      //     current.count
+      //   } new reviews</strong> this week
+      //           <span style="color:${
+      //             reviewChange.change >= 0 ? "var(--accent)" : "var(--danger)"
+      //           }">
+      //             ${reviewChange.change >= 0 ? "↑" : "↓"} ${Math.abs(
+      //     reviewChange.pct
+      //   )}%
+      //           </span></span>
+      //         </div>
+      //         <div>${Icons.refresh}<span><strong>${
+      //     current.updatedCount
+      //   } reviews updated</strong> this week
+      //           <span style="color:${
+      //             updatedChange.change >= 0 ? "var(--accent)" : "var(--danger)"
+      //           }">
+      //             ${updatedChange.change >= 0 ? "↑" : "↓"} ${Math.abs(
+      //     updatedChange.pct
+      //   )}%
+      //           </span></span>
+      //         </div>
+      //         <div>${
+      //           Icons.star
+      //         }<span><strong>Avg rating:</strong> ${current.avgRating.toFixed(
+      //     2
+      //   )}
+      //           <span style="color:${
+      //             ratingChange >= 0 ? "var(--accent)" : "var(--danger)"
+      //           }">
+      //             (${ratingChange >= 0 ? "+" : ""}${ratingChange.toFixed(2)})
+      //           </span></span>
+      //         </div>
+      //         <div>${
+      //           Icons.clock
+      //         }<span><strong>Response rate:</strong> ${current.responseRate.toFixed(
+      //     1
+      //   )}% — ${current.repliedCount} replies</span></div>
+      //         <div>${
+      //           Icons.clock
+      //         }<span><strong>Avg response time:</strong> ${formatResponseTime(current.avgResponseTime)}
+      // </span></div>
+      //       </div>
+      //     </div>`;
+      // };
+
+      const renderKPIs = (analytics) => {
+        const { current, previous } = analytics;
+        const reviewChange = calculateChange(current.count, previous.count);
+        const updatedChange = calculateChange(
+          current.updatedCount,
+          previous.updatedCount
+        );
+        const ratingChange = current.avgRating - previous.avgRating;
+        const ratingChangePct =
+          previous.avgRating > 0
+            ? ((ratingChange / previous.avgRating) * 100).toFixed(1)
+            : "0";
+
+        const kpiData = [
+          { label: "New Reviews", value: current.count, ...reviewChange },
+          {
+            label: "Updated Reviews",
+            value: current.updatedCount,
+            ...updatedChange,
+          },
+          {
+            label: "Avg Rating",
+            value: current.avgRating.toFixed(2),
+            change: ratingChange.toFixed(2),
+            pct: ratingChangePct,
+          },
+          {
+            label: "Response Rate",
+            value: `${current.responseRate.toFixed(1)}%`,
+            change: 0,
+            sub: `${current.repliedCount} of ${current.count}`,
+            icon: Icons.checkCircle,
+          },
+          {
+            label: "Avg Response Time",
+            value: formatResponseTime(current.avgResponseTime),
+            change: 0,
+            sub:
+              current.avgResponseTime < 1
+                ? "average reply time"
+                : "average reply time",
+            icon: Icons.clock,
+          },
+        ];
+
+        return kpiData
+          .map(
+            (kpi) => `
+          <div class="kpi">
+            <div class="label">${kpi.label}</div>
+            <div class="value">${kpi.value}</div>
+            <div class="delta ${
+              kpi.change > 0
+                ? "positive"
+                : kpi.change < 0
+                ? "negative"
+                : "neutral"
+            }">
+              ${kpi.icon || renderTrendIcon(kpi.change)}
+              <span>${
+                kpi.sub ||
+                `${Math.abs(kpi.change)} (${kpi.change >= 0 ? "+" : ""}${
+                  kpi.pct
+                }%)`
+              }</span>
+            </div>
+          </div>`
+          )
+          .join("");
+      };
+
+      const renderSentimentBars = (sentiment, total) => {
+        const calcPct = (count) => (total > 0 ? (count / total) * 100 : 0);
+        const bars = [
+          { type: "Positive (4-5 ★)", count: sentiment.positive, class: "pos" },
+          { type: "Neutral (3 ★)", count: sentiment.neutral, class: "neu" },
+          { type: "Negative (1-2 ★)", count: sentiment.negative, class: "neg" },
+        ];
+
+        return bars
+          .map((bar) => {
+            const pct = calcPct(bar.count);
+            return `
+            <div class="sentiment-item">
+              <div class="sentiment-row">
+                <strong>${bar.type}</strong>
+                <span>${bar.count} reviews (${pct.toFixed(1)}%)</span>
+              </div>
+              <div class="track">
+                <div class="bar ${bar.class}" style="width:${pct}%"></div>
+              </div>
+            </div>`;
+          })
+          .join("");
+      };
+
+      const renderTable = (headers, rows) => `
+        <thead><tr>${headers
+          .map(
+            (h) =>
+              `<th${h.align ? ` style="text-align:${h.align}"` : ""}>${
+                h.text
+              }</th>`
+          )
+          .join("")}</tr></thead>
+        <tbody>${rows
+          .map(
+            (row) =>
+              `<tr>${row
+                .map(
+                  (cell, i) =>
+                    `<td${
+                      headers[i].align
+                        ? ` style="text-align:${headers[i].align}"`
+                        : ""
+                    }>${cell}</td>`
+                )
+                .join("")}</tr>`
+          )
+          .join("")}</tbody>`;
+
+      const renderSourcesTable = (sources) => {
+        const total = sources.organic + sources.verified + sources.invited;
+        const calcPct = (count) =>
+          total > 0 ? ((count / total) * 100).toFixed(1) : "0";
+
+        const rows = [
+          [
+            `<span class="badge badge-organic">Organic</span>`,
+            sources.organic,
+            `${calcPct(sources.organic)}%`,
+          ],
+          [
+            `<span class="badge badge-verified">Verified</span>`,
+            sources.verified,
+            `${calcPct(sources.verified)}%`,
+          ],
+        ];
+
+        if (sources.invited > 0) {
+          rows.push([
+            `<span class="badge badge-invited">Invited</span>`,
+            sources.invited,
+            `${calcPct(sources.invited)}%`,
+          ]);
+        }
+
+        return renderTable(
+          [
+            { text: "Type" },
+            { text: "Count", align: "right" },
+            { text: "%", align: "right" },
+          ],
+          rows
+        );
+      };
+
+      const renderLanguageTable = (languages) => {
+        const total = Object.values(languages).reduce((a, b) => a + b, 0);
+        const sorted = Object.entries(languages)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5);
+
+        const rows = sorted.map(([lang, count]) => [
+          lang,
+          `<strong>${count}</strong>`,
+          `${((count / total) * 100).toFixed(1)}%`,
+        ]);
+
+        return renderTable(
+          [
+            { text: "Language" },
+            { text: "Reviews", align: "right" },
+            { text: "%", align: "right" },
+          ],
+          rows
+        );
+      };
+
+      const renderTopMentions = (mentions) => {
+        const hasData =
+          mentions.positive?.length ||
+          mentions.negative?.length ||
+          mentions.neutral?.length;
+
+        if (!hasData) {
+          return `
+      <div class="mention-box neutral" style="grid-column:1/-1">
+        <div class="no-data">
+          No Trustpilot topics were mentioned this week
+        </div>
+      </div>`;
+        }
+
+        const renderMentionBox = (title, items, sentiment, icon) => `
+    <div class="mention-box ${sentiment}">
+      <div class="mention-box-title ${sentiment}">
+        ${icon}
+        ${title}
+        ${
+          items.length
+            ? `<span class="mention-count">${items.length} mentioned</span>`
+            : ""
+        }
+      </div>
+      ${
+        items.length
+          ? `<div class="mention-list">
+              ${items
+                .map(
+                  (tag) => `
+                  <div class="mention-tag ${sentiment}">
+                    ${tag}
+                  </div>`
+                )
+                .join("")}
+            </div>`
+          : `<div class="no-data">No ${title.toLowerCase()} this week</div>`
+      }
+    </div>`;
+
+        return `
+    ${renderMentionBox(
+      "Positive Topics",
+      mentions.positive || [],
+      "positive",
+      Icons.thumbsUp
+    )}
+    ${renderMentionBox(
+      "Negative Topics",
+      mentions.negative || [],
+      "negative",
+      Icons.thumbsDown
+    )}
+    ${renderMentionBox(
+      "Neutral Topics",
+      mentions.neutral || [],
+      "neutral",
+      Icons.tag
+    )}
+  `;
+      };
+
+      const renderAISummary = (summary) => {
+        if (!summary)
+          return '<p style="color:var(--muted)">No AI summary available for this reporting period.</p>';
+        return `<p>${summary.summary}</p>
+          <div class="summary-meta">${Icons.clock}Generated: ${formatDateTime(
+          summary.updated_at
+        )} | Model: ${summary.model_version || "N/A"}</div>`;
+      };
+
+      const createChart = (ctx, type, labels, data, colors = null) => {
+        const commonOptions = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }, // keep charts clean
+            tooltip: { display: false },
+          },
+        };
+
+        if (type === "pie") {
+          return new Chart(ctx, {
+            type: "pie",
+            data: {
+              labels,
+              datasets: [
+                {
+                  data,
+                  backgroundColor: colors || ["#059669", "#f59e0b", "#ff5b57"],
+                  borderColor: "rgba(255, 255, 255, 0.5)", // soft border
+                  borderWidth: 1, // thin lines
+                },
+              ],
+            },
+            options: commonOptions,
+          });
+        }
+
+        if (type === "bar") {
+          return new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                {
+                  data,
+                  backgroundColor: "rgba(0, 182, 122, 0.6)",
+                  borderColor: "rgba(0, 182, 122, 0.9)",
+                  borderWidth: 1,
+                  borderRadius: 6,
+                },
+              ],
+            },
+            options: {
+              ...commonOptions,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    stepSize: 1,
+                    color: "var(--muted)",
+                    font: { size: 9 },
+                  },
+                  grid: { color: "rgba(255, 255, 255, 0.05)" },
+                },
+                x: {
+                  ticks: { color: "var(--muted)", font: { size: 9 } },
+                  grid: { display: false },
+                },
+              },
+            },
+          });
+        }
+      };
+
+      const loadAndRender = async () => {
+        try {
+          const data =
+            EMBEDDED_DATA ||
+            (await fetch("trustpilot_raw_data.json").then((r) => {
+              if (!r.ok) throw new Error("Failed to load data file");
+              return r.json();
+            }));
+
+          const analytics = analyzeReviews(data.reviews);
+          const mentions = analyzeTopMentions(
+            analytics.current.reviews,
+            data.company.top_mentions || []
+          );
+
+          document.getElementById("header").innerHTML = renderHeader(
+            data,
+            analytics
+          );
+          // document.getElementById("highlights").innerHTML =
+          //   renderHighlights(analytics);
+          document.getElementById("kpis").innerHTML = renderKPIs(analytics);
+          document.getElementById("sentimentBars").innerHTML =
+            renderSentimentBars(
+              analytics.current.sentiment,
+              analytics.current.count
+            );
+          document.getElementById("sourcesTable").innerHTML =
+            renderSourcesTable(analytics.current.sources);
+          document.getElementById("languageTable").innerHTML =
+            renderLanguageTable(analytics.current.languages);
+          document.getElementById("mentions").innerHTML =
+            renderTopMentions(mentions);
+          document.getElementById("aiSummary").innerHTML = renderAISummary(
+            data.company.ai_summary
+          );
+
+          createChart(
+            document.getElementById("sentimentChart").getContext("2d"),
+            "pie",
+            ["Positive (4-5★)", "Neutral (3★)", "Negative (1-2★)"],
+            [
+              analytics.current.sentiment.positive,
+              analytics.current.sentiment.neutral,
+              analytics.current.sentiment.negative,
+            ],
+            ["#059669", "#f59e0b", "#ff5b57"]
+          );
+
+          createChart(
+            document.getElementById("sourcesChart").getContext("2d"),
+            "pie",
+            ["Organic", "Verified", "Invited"],
+            [
+              analytics.current.sources.organic,
+              analytics.current.sources.verified,
+              analytics.current.sources.invited,
+            ],
+            ["#3b82f6", "#059669", "#f59e0b"]
+          );
+
+          const langData = Object.entries(analytics.current.languages).sort(
+            (a, b) => b[1] - a[1]
+          );
+          createChart(
+            document.getElementById("languageChart").getContext("2d"),
+            "bar",
+            langData.map(([lang]) => lang),
+            langData.map(([, count]) => count)
+          );
+
+          loading.remove();
+          report.hidden = false;
+        } catch (error) {
+          console.error("Error loading report:", error);
+          document.getElementById("loading").innerHTML = `
+            <div style="text-align:center;color:var(--danger)">
+              <h2>Error Loading Report</h2>
+              <p>${error.message}</p>
+              <p style="color:var(--muted);margin-top:10px">
+                Make sure 'trustpilot_raw_data.json' is in the same directory,<br>
+                or embed the data directly in the EMBEDDED_DATA variable.
+              </p>
+            </div>`;
+        }
+      };
+
+      document.addEventListener("DOMContentLoaded", loadAndRender);
+    </script>
+  </body>
+</html>
